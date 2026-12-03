@@ -36,6 +36,7 @@ async function main() {
     try { await migrations.runMigrations({ transaction: 'all' }); }
     finally { await migrations.destroy(); }
     app = await NestFactory.create(require('../src/app.module').AppModule, { logger: ['error', 'warn'] });
+    app.useBodyParser('json', { limit: '10mb' });
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.listen(0, '127.0.0.1');
@@ -171,24 +172,32 @@ async function main() {
     await page.getByRole('link', { name: '+ Recibir vehículo', exact: true }).click();
     await page.getByRole('button').filter({ hasText: /Toyota\s+Offline/ }).click();
     await page.locator('#problema').fill('Ruido al frenar sin conexión');
+    await page.locator('#tipo-atencion').selectOption('REVISION');
+    // Imagen real generada en el navegador: comprueba compresión, cola y persistencia offline.
+    const imagen = await page.screenshot({ type: 'jpeg', quality: 60 });
+    await page.locator('input[type="file"][multiple]').setInputFiles({ name: 'recepcion.jpg', mimeType: 'image/jpeg', buffer: imagen });
+    await page.getByRole('img', { name: 'Foto de recepción 1', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Abrir orden de trabajo', exact: true }).click();
     await page.waitForURL(/\/ordenes\/[a-f0-9-]+$/);
     const ordenUrl = page.url();
     const ordenId = ordenUrl.split('/').pop();
     await page.locator('select.buscador').selectOption(login.usuario.id);
     await page.getByRole('button', { name: 'Iniciar diagnóstico', exact: true }).click();
+    await esperar(async () => (await leer(page, 'ordenes')).find(o => o.id === ordenId)?.estado === 'EN_DIAGNOSTICO'
+      && await page.getByRole('button', { name: 'Iniciar trabajo', exact: true }).isEnabled(), 'cambio a revisión completado');
     await page.locator('textarea[placeholder="Qué encontró el mecánico y qué se hará"]').fill('Pastillas gastadas; cambiar pastillas');
     await page.getByRole('button', { name: 'Guardar diagnóstico', exact: true }).click();
+    await page.locator('.detalle-presupuesto > summary').click();
     await page.getByRole('button', { name: 'Del inventario', exact: true }).click();
     await page.locator('#rep').selectOption(pieza.id);
     await page.getByRole('dialog').getByRole('button', { name: 'Agregar', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
-    const mano = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Mano de obra', exact: true }) });
+    const mano = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Trabajos y servicios', exact: true }) });
     await mano.getByRole('button', { name: 'Agregar', exact: true }).click();
     await page.locator('#mod').fill('Instalación offline'); await page.locator('#mom').fill('70');
-    await page.getByRole('button', { name: 'Agregar mano de obra', exact: true }).click();
+    await page.getByRole('button', { name: 'Agregar servicio', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
-    await page.getByRole('button', { name: 'Iniciar reparación', exact: true }).click();
+    await page.getByRole('button', { name: 'Iniciar trabajo', exact: true }).click();
     await page.locator('#pm').fill('50');
     await page.getByRole('button', { name: 'Registrar pago', exact: true }).click();
     await esperar(async () => (await leer(page, 'cola')).some(op => op.tipo === 'orden.pago.registrar'), 'pago offline');
@@ -202,11 +211,31 @@ async function main() {
     // Cierra todo Chrome, vuelve a abrir el mismo perfil todavía sin conexión.
     await browser.close(); browser = await launch(true); page = browser.pages()[0]; page.setDefaultTimeout(20000);
     await page.goto(ordenUrl);
-    await page.getByRole('heading', { name: 'Mano de obra', exact: true }).waitFor();
+    await page.locator('.detalle-presupuesto > summary').click();
+    await page.getByRole('heading', { name: 'Trabajos y servicios', exact: true }).waitFor();
     const recuperada = (await leer(page, 'ordenes')).find(o => o.id === ordenId);
     assert.equal(recuperada.pagos[0].monto, 50);
+    assert.equal(recuperada.fotosRecepcion.length, 1);
+    assert.equal(recuperada.tipoAtencion, 'REVISION');
+    assert.ok(recuperada.fotosRecepcion[0].startsWith('data:image/jpeg;base64,'));
     assert.equal((await leer(page, 'cola')).length, pendientes.length);
     console.log('OK: aplicación y cambios recuperados tras cerrar y reabrir Chrome sin internet.');
+    await page.goto(ordenUrl + '/comprobante');
+    // Simular Web Share: validar el archivo sin abrir aplicaciones ni enviar mensajes.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async ({ files }) => {
+        window.__pdfCompartido = { nombre: files[0].name, tipo: files[0].type,
+          valido: (await files[0].text()).startsWith('%PDF-') };
+      } });
+    });
+    await page.getByRole('button', { name: 'Compartir PDF', exact: true }).click();
+    await esperar(async () => await page.evaluate(() => Boolean(window.__pdfCompartido)), 'PDF compartido sin conexión');
+    const pdfCompartido = await page.evaluate(() => window.__pdfCompartido);
+    assert.equal(pdfCompartido.tipo, 'application/pdf'); assert.ok(pdfCompartido.valido);
+    assert.ok(pdfCompartido.nombre.endsWith('.pdf'));
+    console.log('OK: PDF generado y compartido como archivo sin conexión (destino simulado).');
+    await page.goto(ordenUrl);
     await browser.setOffline(false);
     await esperar(async () => (await leer(page, 'cola')).length === 0, 'sincronización al reconectar');
     await esperar(async () => {
@@ -215,6 +244,9 @@ async function main() {
     }, 'confirmación local con número de orden del servidor');
     assert.equal((await leer(page, 'conflictos')).length, 0);
     const remota = await api('/ordenes/' + ordenId, 'GET', undefined, token);
+    assert.deepEqual(remota.fotosRecepcion, recuperada.fotosRecepcion);
+    assert.equal(remota.tipoAtencion, 'REVISION');
+    console.log('OK: foto comprimida conservada offline y sincronizada con su orden.');
     assert.equal(remota.totales.total, 170); assert.equal(remota.totales.pagado, 50); assert.equal(remota.totales.saldo, 120);
     assert.equal(remota.repuestos.length, 1); assert.equal(remota.manoObra.length, 1); assert.equal(remota.pagos.length, 1);
     // Reenvía intencionalmente las mismas operaciones para comprobar idempotencia.

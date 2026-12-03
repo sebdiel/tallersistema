@@ -29,7 +29,11 @@ describe('Pantalla del detalle de la orden', () => {
     const e = html().querySelector<HTMLInputElement>(selector)!;
     e.value = valor; e.dispatchEvent(new Event('input')); await render();
   }
-  async function abrir(nombre: string) { boton(nombre).click(); await render(); }
+  async function abrir(nombre: string) {
+    const detalle = html().querySelector('.detalle-presupuesto') as HTMLDetailsElement | null;
+    if (detalle) detalle.open = true;
+    boton(nombre).click(); await render();
+  }
 
   beforeEach(async () => {
     rol = 'ADMIN'; actual = orden();
@@ -59,7 +63,8 @@ describe('Pantalla del detalle de la orden', () => {
     await render();
     const galeria = html().querySelector('dialog') as HTMLDialogElement;
     expect(galeria.open).toBeFalse();
-    await abrir('Ver fotos');
+    (html().querySelector('.fotos-boton') as HTMLButtonElement).click();
+    await render();
     expect(galeria.open).toBeTrue();
     (galeria.querySelector('[aria-label="Foto siguiente"]') as HTMLButtonElement).click();
     await render();
@@ -67,6 +72,19 @@ describe('Pantalla del detalle de la orden', () => {
     (galeria.querySelector('[aria-label="Cerrar galería"]') as HTMLButtonElement).click();
     await render();
     expect(galeria.open).toBeFalse();
+  });
+
+  it('muestra cuatro pasos para servicio directo sin solicitar revisión durante el trabajo', async () => {
+    fixture.componentInstance.orden.set({ ...orden('RECIBIDO'), tipoAtencion: 'DIRECTO' });
+    await render();
+    expect(html().querySelectorAll('.paso').length).toBe(4);
+    expect(boton('Iniciar trabajo')).toBeDefined();
+    expect(boton('Iniciar diagnóstico')).toBeUndefined();
+    fixture.componentInstance.orden.set({ ...orden('EN_REPARACION'), tipoAtencion: 'DIRECTO' });
+    await render();
+    expect(html().textContent).toContain('Diagnóstico (opcional)');
+    expect(boton('Revisar una falla')).toBeUndefined();
+    expect(fixture.componentInstance.enTrabajo()).toBeTrue();
   });
 
   it('en Recibido muestra asignación y adelanto, sin formularios de trabajo', async () => {
@@ -101,6 +119,27 @@ describe('Pantalla del detalle de la orden', () => {
     expect(html().querySelector('[role="dialog"]')).toBeNull();
   });
 
+  it('ofrece servicios con precio al abrir y permite un servicio personalizado con precio preciso', async () => {
+    await abrir('Agregar');
+    expect(html().querySelector('.sugerencias')?.textContent).toContain('Cambio de aceite');
+    expect(html().querySelector('.sugerencias')?.textContent).toContain('80');
+    await input('#mod', 'Trabajo personalizado');
+    await input('#mom', '125.50');
+    boton('Agregar servicio').click(); await render();
+    expect(datos.agregarManoObra).toHaveBeenCalledWith(jasmine.anything(), jasmine.objectContaining({
+      descripcion: 'Trabajo personalizado', servicioId: null, monto: 125.5,
+    }));
+  });
+
+  it('limpia el precio del catálogo cuando se escribe un servicio distinto', async () => {
+    await abrir('Agregar');
+    fixture.componentInstance.elegirServicio('servicio'); await render();
+    expect((html().querySelector('#mom') as HTMLInputElement).value).toBe('80');
+    await input('#mod', 'Otro servicio');
+    expect((html().querySelector('#mom') as HTMLInputElement).value).toBe('');
+    expect(boton('Agregar servicio').disabled).toBeTrue();
+  });
+
   it('busca un servicio, completa precio y agrega la mano de obra cerrando la ventana', async () => {
     await abrir('Agregar');
     await input('#mod', 'Cambio');
@@ -108,7 +147,7 @@ describe('Pantalla del detalle de la orden', () => {
       .find(b => b.textContent?.includes('Cambio de aceite'))!;
     opcion.click(); await render();
     expect((html().querySelector('#mom') as HTMLInputElement).value).toBe('80');
-    boton('Agregar mano de obra').click(); await render();
+    boton('Agregar servicio').click(); await render();
     expect(datos.agregarManoObra).toHaveBeenCalled();
     expect(html().querySelector('[role="dialog"]')).toBeNull();
     expect(html().textContent).toContain('Cambio de aceite');
@@ -142,6 +181,22 @@ describe('Pantalla del detalle de la orden', () => {
     fixture.componentInstance.orden.set(orden('ENTREGADO')); await render();
     expect(boton('Del inventario')).toBeUndefined(); expect(boton('Agregar')).toBeUndefined();
     expect(html().querySelector('.acciones-estado')).toBeNull();
+  });
+
+  it('mantiene presupuesto visible y oculta el detalle y el aviso hasta abrirlos', async () => {
+    const o = orden('TERMINADO');
+    o.manoObra = [{ id: 'trabajo', servicioId: null, descripcion: 'Servicio de prueba', monto: 100, mecanicoId: null }];
+    fixture.componentInstance.orden.set(o); await render();
+    const detalle = html().querySelector('.detalle-presupuesto') as HTMLDetailsElement;
+    const aviso = html().querySelector('.aviso-compacto') as HTMLDetailsElement;
+    expect(detalle.open).toBeFalse();
+    expect(aviso.open).toBeFalse();
+    expect(html().querySelector('#pm')?.closest('details')).toBeNull();
+    (detalle.querySelector('summary') as HTMLElement).click();
+    expect(detalle.open).toBeTrue();
+    expect(detalle.textContent).toContain('Servicio de prueba');
+    (detalle.querySelector('summary') as HTMLElement).click();
+    expect(detalle.open).toBeFalse();
   });
 
   it('en Terminado prepara WhatsApp con número boliviano, vehículo y saldo sin enviarlo', async () => {

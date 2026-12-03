@@ -125,4 +125,18 @@ describe('Flujo real de órdenes con PostgreSQL aislado', () => {
     await api().post(`/api/ordenes/${ordenId}/mano-obra`).set('Authorization', auth())
       .send({ descripcion: 'Cargo posterior', monto: 10 }).expect(400);
   });
+
+  it('permite trabajo directo sin diagnóstico y rechaza volver a revisión', async () => {
+    let r = await api().post('/api/ordenes').set('Authorization', auth())
+      .send({ vehiculoId, kilometrajeIngreso: 1000, problemaReportado: 'Cambio de aceite', tipoAtencion: 'DIRECTO' }).expect(201);
+    const id = r.body.id;
+    const cambiar = (estado: string) => api().post(`/api/ordenes/${id}/estado`).set('Authorization', auth()).send({ estado });
+    await cambiar('EN_REPARACION').expect(400);
+    await api().patch(`/api/ordenes/${id}/mecanico`).set('Authorization', auth()).send({ mecanicoId: adminId }).expect(200);
+    r = await cambiar('EN_REPARACION').expect(201);
+    expect(r.body.diagnostico).toBeNull();
+    expect(r.body.tipoAtencion).toBe('DIRECTO');
+    await api().patch(`/api/ordenes/${id}`).set('Authorization', auth()).send({ tipoAtencion: 'DIRECTO' }).expect(400);
+    await cambiar('EN_DIAGNOSTICO').expect(400);
+  });
 });

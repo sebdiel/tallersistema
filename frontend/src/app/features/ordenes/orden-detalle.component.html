@@ -24,26 +24,10 @@
       <div class="alerta alerta-warn">{{ aviso() }}</div>
     }
 
-    @if (o.estado === 'TERMINADO') {
-      <section class="card aviso-whatsapp">
-        <h2>Avise al cliente: su vehículo está listo</h2>
-        <p class="item-sub">Abra el chat con el total y el saldo preparados. Revise el mensaje y presione Enviar en WhatsApp.</p>
-        @if (enlaceWhatsApp(); as enlace) {
-          <a class="btn boton-whatsapp" [href]="enlace" target="_blank" rel="noopener noreferrer">
-            <app-icono nombre="mensaje" /> Avisar por WhatsApp
-          </a>
-        } @else {
-          <p class="item-sub">Complete o corrija el teléfono del cliente para avisar por WhatsApp. Para Bolivia, use 8 dígitos o +591 seguido del número.</p>
-          <a class="btn btn-sec" routerLink="/clientes">Ir a Clientes</a>
-        }
-        <p class="item-sub">Después de enviarlo, marque «Ya avisé» en Notificaciones.</p>
-      </section>
-    }
-
     <!-- Pasos de la orden -->
     @if (pasoActual() >= 0) {
       <div class="pasos">
-        @for (p of pasos; track p; let i = $index) {
+        @for (p of pasos(); track p; let i = $index) {
           <div class="paso" [class.hecho]="i < pasoActual()" [class.actual]="i === pasoActual()">
             <b>{{ i + 1 }}</b>{{ p }}
           </div>
@@ -98,14 +82,11 @@
 
     <div class="grid-2">
       <!-- Recepción -->
-      @if (o.fotosRecepcion?.length) {
-        <section class="card fotos-resumen">
-          <div>
-            <h2>Fotos de recepción</h2>
-            <p class="item-sub">{{ o.fotosRecepcion?.length }} foto(s) del estado de ingreso</p>
-          </div>
-          <button type="button" class="btn btn-sec" (click)="fotoActual.set(0); galeria.showModal()">Ver fotos</button>
-        </section>
+      <section class="card">
+        <div class="cab-seccion">
+        <h2>Recepción</h2>
+          @if (o.fotosRecepcion?.length) {
+            <button type="button" class="btn btn-sec fotos-boton" (click)="fotoActual.set(0); galeria.showModal()">Ver fotos <span class="fotos-cantidad">{{ o.fotosRecepcion?.length }}</span></button>
         <dialog #galeria class="galeria-fotos" aria-labelledby="titulo-galeria"
           (click)="$event.target === galeria && galeria.close()"
           (keydown.arrowleft)="moverFoto(-1); $event.preventDefault()"
@@ -124,9 +105,12 @@
           </div>
         </dialog>
       }
-      <section class="card">
-        <h2>Recepción</h2>
+        </div>
         <dl class="datos">
+          <dt>Tipo de atención</dt>
+          <dd>
+            {{ o.tipoAtencion === 'DIRECTO' ? 'Servicio directo' : 'Revisión de falla' }}
+          </dd>
           <dt>Vehículo</dt>
           <dd>
             <a [routerLink]="['/vehiculos', o.vehiculoId]">{{ o.vehiculo?.marca }} {{ o.vehiculo?.modelo }}</a>
@@ -183,13 +167,13 @@
 
         @if (o.estado === 'RECIBIDO') {
           <p class="item-sub" style="margin-top: 16px">
-            Asigne el mecánico y presione <strong>Iniciar diagnóstico</strong> para registrar qué tiene el vehículo,
-            los repuestos y la mano de obra.
+            Asigne el mecánico y presione <strong>{{ o.tipoAtencion === 'DIRECTO' ? 'Iniciar trabajo' : 'Iniciar diagnóstico' }}</strong>.
+            {{ o.tipoAtencion === 'DIRECTO' ? 'El diagnóstico es opcional para este servicio.' : 'Registre la falla encontrada antes de iniciar el trabajo.' }}
           </p>
         } @else {
-        <h2 style="margin-top: 16px">Diagnóstico</h2>
+        <h2 style="margin-top: 16px">Diagnóstico{{ o.tipoAtencion === 'DIRECTO' ? ' (opcional)' : '' }}</h2>
         @if (editable()) {
-          <textarea class="buscador" rows="4" [(ngModel)]="diagnostico" placeholder="Qué encontró el mecánico y qué se hará"></textarea>
+          <textarea class="buscador" rows="4" [(ngModel)]="diagnostico" [disabled]="procesando()" placeholder="Qué encontró el mecánico y qué se hará"></textarea>
           <div class="acciones" style="margin-top: 8px">
             <button class="btn btn-sec" [disabled]="procesando() || diagnostico === (o.diagnostico ?? '')" (click)="guardarDiagnostico()">
               Guardar diagnóstico
@@ -202,6 +186,10 @@
       </section>
     </div>
 
+    @if (o.estado !== 'RECIBIDO') {
+      <details class="detalle-presupuesto">
+        <summary>Ver detalle del presupuesto <span class="item-sub">Repuestos y servicios</span></summary>
+        <div class="detalle-contenido">
     <!-- Repuestos utilizados: en diagnóstico/reparación, o como resumen si tiene -->
     @if (enTrabajo() || o.repuestos?.length) {
     <section class="card">
@@ -379,7 +367,7 @@
     @if (enTrabajo() || o.manoObra?.length) {
     <section class="card">
       <div class="cab-seccion">
-        <h2>Mano de obra</h2>
+        <h2>Trabajos y servicios</h2>
         @if (costosEditables() && enTrabajo()) {
           <div class="cab-botones">
             <button class="btn" (click)="abrir('mo')"><app-icono nombre="agregar" /> Agregar</button>
@@ -412,13 +400,13 @@
           </tbody>
           <tfoot>
             <tr>
-              <th>Total mano de obra (Bs)</th>
+              <th>Total servicios (Bs)</th>
               <th class="num">{{ totales()?.manoObra | number: '1.2-2' }}</th>
             </tr>
           </tfoot>
         </table>
       } @else {
-        <p class="item-sub">No hay mano de obra registrada.</p>
+        <p class="item-sub">Agregue el servicio que realizará y su precio. Puede elegir del catálogo o escribir uno personalizado.</p>
       }
 
       @if (editando()?.tipo === 'mo') {
@@ -446,6 +434,10 @@
       }
 
     </section>
+    }
+
+        </div>
+      </details>
     }
 
     <!-- HU-19 / HU-21: costos y pagos -->
@@ -498,6 +490,25 @@
             Adelanto a favor del cliente: Bs {{ -t.saldo | number: '1.2-2' }}. Se descontará cuando se cargue el presupuesto.
           </div>
         }
+
+    @if (o.estado === 'TERMINADO') {
+      <details class="aviso-whatsapp aviso-compacto">
+          <summary>Avisar al cliente</summary>
+          <div class="aviso-contenido">
+        <h2>Avise al cliente: su vehículo está listo</h2>
+        <p class="item-sub">Abra el chat con el total y el saldo preparados. Revise el mensaje y presione Enviar en WhatsApp.</p>
+        @if (enlaceWhatsApp(); as enlace) {
+          <a class="btn boton-whatsapp" [href]="enlace" target="_blank" rel="noopener noreferrer">
+            <app-icono nombre="mensaje" /> Avisar por WhatsApp
+          </a>
+        } @else {
+          <p class="item-sub">Complete o corrija el teléfono del cliente para avisar por WhatsApp. Para Bolivia, use 8 dígitos o +591 seguido del número.</p>
+          <a class="btn btn-sec" routerLink="/clientes">Ir a Clientes</a>
+        }
+        <p class="item-sub">Después de enviarlo, marque «Ya avisé» en Notificaciones.</p>
+      </div>
+        </details>
+    }
 
         @if (o.pagos?.length) {
           <h2 style="margin-top: 16px">Pagos</h2>
@@ -709,7 +720,7 @@
         <div class="modal-velo" (click)="modal.set(null)">
           <div class="modal-form" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
             <div class="modal-form-cab">
-              <h2><app-icono nombre="llave" /> Agregar mano de obra</h2>
+              <h2><app-icono nombre="llave" /> Agregar servicio</h2>
               <button type="button" class="cerrar" (click)="modal.set(null)" aria-label="Cerrar"><app-icono nombre="quitar" /></button>
             </div>
             @if (error()) {
@@ -717,10 +728,11 @@
             }
         <div class="grid-2" style="margin-top: 12px">
           <div class="campo" style="grid-column: 1 / -1">
-            <label for="mod">Trabajo</label>
-            <input id="mod" class="buscador" [(ngModel)]="mo.descripcion" (ngModelChange)="mo.servicioId = ''"
-              placeholder="Escriba, ej.: cambio de aceite, alineado…" autocomplete="off" />
-            @if (mo.descripcion.trim().length >= 2 && !mo.servicioId) {
+            <label class="req" for="mod">Tipo de servicio a realizar</label>
+            <input id="mod" class="buscador" [(ngModel)]="mo.descripcion" (ngModelChange)="cambiarNombreServicio()"
+              placeholder="Busque un servicio o escriba uno nuevo…" autocomplete="off" maxlength="200" />
+            @if (!mo.servicioId) {
+              <span class="item-sub">Elija un servicio con su precio o escriba uno personalizado.</span>
               <div class="sugerencias">
                 @for (s of serviciosQueCoinciden(); track s.id) {
                   <button type="button" class="sug" (click)="elegirServicio(s.id)">
@@ -728,21 +740,22 @@
                     <span class="pill precio">Bs {{ s.precio | number: '1.2-2' }}</span>
                   </button>
                 } @empty {
-                  <p class="item-sub" style="margin: 6px 8px">No está en el catálogo: se agregará como trabajo libre con el monto que indique.</p>
+                  <p class="item-sub" style="margin: 6px 8px">No hay servicios coincidentes. Escriba el nombre y su precio para agregarlo a esta orden.</p>
                 }
               </div>
             }
             @if (mo.servicioId) {
-              <span class="item-sub">Del catálogo de servicios · puede ajustar el monto</span>
+              <span class="item-sub">Servicio del catálogo seleccionado. Se cargó su precio; puede ajustarlo para esta orden.</span>
             }
           </div>
           <div class="campo">
-            <label for="mom">Monto (Bs)</label>
-            <input id="mom" type="number" min="0" step="0.5" inputmode="decimal" [(ngModel)]="mo.monto" />
+            <label class="req" for="mom">Precio del servicio (Bs)</label>
+            <input id="mom" type="number" min="0" step="0.01" inputmode="decimal" [(ngModel)]="mo.monto" placeholder="Ej.: 50.00" />
+            <span class="item-sub">Precio de este trabajo. Los repuestos se agregan por separado.</span>
           </div>
           <div class="campo" style="justify-content: flex-end">
-            <button class="btn" [disabled]="procesando() || !mo.descripcion || mo.monto == null" (click)="agregarManoObra()">
-              Agregar mano de obra
+            <button class="btn" [disabled]="procesando() || !mo.descripcion.trim() || mo.monto == null || mo.monto < 0" (click)="agregarManoObra()">
+              Agregar servicio
             </button>
           </div>
         </div>

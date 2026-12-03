@@ -67,6 +67,14 @@ El Service Worker está desactivado en `ng serve`. Para verificar offline use el
 
 ## Flujo de una orden
 
+La recepción permite elegir **Servicio directo** (por ejemplo, cambio de aceite) o
+**Revisión de falla**. El servicio directo pasa de Recibido a En trabajo sin
+diagnóstico obligatorio, pero exige mecánico asignado. La revisión conserva el
+paso de Diagnóstico y exige documentarlo antes del trabajo. Las órdenes anteriores
+se consideran Revisión de falla. No se permite volver de En trabajo a Diagnóstico.
+El identificador interno de En trabajo sigue siendo
+`EN_REPARACION`.
+
 | Estado | Trabajo principal |
 |---|---|
 | RECIBIDO | Revisar recepción, asignar mecánico y registrar adelanto si corresponde. |
@@ -75,7 +83,7 @@ El Service Worker está desactivado en `ng serve`. Para verificar offline use el
 | TERMINADO | Avisar al cliente, cobrar el saldo y preparar la entrega. |
 | ENTREGADO | Consultar el registro cerrado; si hubo entrega a crédito, registrar el cobro pendiente. |
 
-Antes de terminar se puede cancelar con motivo y sin pagos vigentes. Los repuestos del inventario se devuelven. Desde TERMINADO se puede reabrir EN_REPARACION con motivo. Actualmente no existe la transición EN_REPARACION → EN_DIAGNOSTICO.
+Antes de terminar se puede cancelar con motivo y sin pagos vigentes. Los repuestos del inventario se devuelven. Desde TERMINADO se puede reabrir EN_REPARACION con motivo. No se permite pasar de EN_REPARACION a EN_DIAGNOSTICO.
 
 El presupuesto guardado conserva el monto al iniciar Reparación y permite comparar diferencias. No constituye una firma ni una constancia de aprobación del cliente: el registro del medio de aprobación fue retirado.
 
@@ -148,7 +156,7 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | RN-06 | Un vehículo solo puede tener una OT abierta | `ordenes.service.ts` (con bloqueo de fila) |
 | RN-07 | El kilometraje de ingreso no puede ser menor al último; la OT lo actualiza | `ordenes.service.ts` |
 | RN-08 | Solo se permiten las transiciones de la máquina de estados | `maquina-estados.ts` |
-| RN-09 | No se pasa a reparación sin diagnóstico; no se diagnostica sin mecánico | `maquina-estados.ts` |
+| RN-09 | Revisión de falla exige diagnóstico antes del trabajo; servicio directo permite omitirlo. Ambos requieren mecánico | `maquina-estados.ts` |
 | RN-10 | Usar un repuesto descuenta stock; nunca queda negativo (UPDATE atómico) | `repuestos.service.ts → moverStock` |
 | RN-11 | No se termina una OT sin repuestos registrados o confirmación de "sin repuestos" | `maquina-estados.ts` |
 | RN-12 | Alerta automática de stock mínimo, que se resuelve sola al reponer | `reglas/reglas.listener.ts` |
@@ -171,7 +179,7 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | RN-29 | Presupuesto guardado y motivo al editar precios posteriormente | Servicio, datos locales y detalle |
 | RN-30 | Adelantos en etapas iniciales; no terminar ni entregar con sobrepago | Pagos y máquina de estados |
 
-La asignación de mecánico está en el detalle de la orden. Las propuestas retiradas (aprobación por medio y retroceso a Diagnóstico) no se consideran funciones vigentes.
+La asignación de mecánico está en el detalle de la orden. La aprobación por medio y el retroceso de En trabajo a Diagnóstico no están implementados.
 
 ## Pruebas reproducibles del flujo de órdenes
 

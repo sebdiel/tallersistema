@@ -39,6 +39,7 @@ export const ESTADOS_CON_REPUESTOS = [
 
 /** Datos mínimos de la orden que necesitan las reglas de transición. */
 export interface OrdenParaTransicion {
+  tipoAtencion?: 'DIRECTO' | 'REVISION';
   estado: EstadoOrden;
   diagnostico: string | null;
   mecanicoId: string | null;
@@ -63,7 +64,9 @@ export function validarTransicion(
   comentario?: string | null,
 ): string | null {
   // RN-08: solo transiciones definidas en la máquina de estados.
-  if (!TRANSICIONES[orden.estado].includes(destino)) {
+  const directo = orden.tipoAtencion === 'DIRECTO';
+  const saltoDirecto = directo && orden.estado === EstadoOrden.RECIBIDO && destino === EstadoOrden.EN_REPARACION;
+  if (!TRANSICIONES[orden.estado].includes(destino) && !saltoDirecto) {
     return `No se puede pasar de ${orden.estado} a ${destino}`;
   }
 
@@ -77,8 +80,9 @@ export function validarTransicion(
       if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el diagnóstico';
       break;
     case EstadoOrden.EN_REPARACION:
+      if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el trabajo';
       // RN-09: no se repara sin diagnóstico documentado.
-      if (!orden.diagnostico?.trim()) {
+      if (!directo && !orden.diagnostico?.trim()) {
         return 'Registre el diagnóstico antes de iniciar la reparación';
       }
       break;

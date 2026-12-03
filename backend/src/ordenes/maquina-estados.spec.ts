@@ -14,6 +14,19 @@ const orden = (o: Partial<OrdenParaTransicion> = {}): OrdenParaTransicion => ({
 });
 
 describe('Máquina de estados de la orden de trabajo', () => {
+  it('permite servicio directo sin diagnóstico, pero exige un mecánico', () => {
+    const o = orden({ tipoAtencion: 'DIRECTO' });
+    expect(validarTransicion(o, E.EN_REPARACION)).toBeNull();
+    expect(validarTransicion({ ...o, mecanicoId: null }, E.EN_REPARACION)).toMatch(/mecánico/);
+    expect(validarTransicion(orden(), E.EN_REPARACION)).not.toBeNull();
+  });
+
+  it('no permite volver del trabajo a diagnóstico, tampoco en servicio directo', () => {
+    const o = orden({ tipoAtencion: 'DIRECTO', estado: E.EN_REPARACION });
+    expect(validarTransicion(o, E.EN_DIAGNOSTICO)).not.toBeNull();
+    expect(validarTransicion({ ...o, tipoAtencion: 'REVISION' }, E.EN_DIAGNOSTICO)).not.toBeNull();
+    expect(validarTransicion({ ...o, estado: E.ENTREGADO }, E.EN_DIAGNOSTICO)).not.toBeNull();
+  });
   it('RN-08: rechaza saltos no definidos (RECIBIDO → TERMINADO)', () => {
     expect(validarTransicion(orden(), E.TERMINADO)).toMatch(/No se puede pasar/);
   });

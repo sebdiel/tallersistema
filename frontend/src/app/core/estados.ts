@@ -26,7 +26,7 @@ export const ESTADOS_CON_REPUESTOS: EstadoOrden[] = ['EN_DIAGNOSTICO', 'EN_REPAR
 export const ESTADO_INFO: Record<EstadoOrden, { texto: string; clase: string }> = {
   RECIBIDO: { texto: 'Recibido', clase: 'est-recibido' },
   EN_DIAGNOSTICO: { texto: 'En diagnóstico', clase: 'est-diagnostico' },
-  EN_REPARACION: { texto: 'En reparación', clase: 'est-reparacion' },
+  EN_REPARACION: { texto: 'En trabajo', clase: 'est-reparacion' },
   TERMINADO: { texto: 'Terminado', clase: 'est-terminado' },
   ENTREGADO: { texto: 'Entregado', clase: 'est-entregado' },
   CANCELADO: { texto: 'Cancelado', clase: 'est-cancelado' },
@@ -36,7 +36,7 @@ export const ESTADO_INFO: Record<EstadoOrden, { texto: string; clase: string }> 
 export const ACCION_ESTADO: Record<EstadoOrden, string> = {
   RECIBIDO: '',
   EN_DIAGNOSTICO: 'Iniciar diagnóstico',
-  EN_REPARACION: 'Iniciar reparación',
+  EN_REPARACION: 'Iniciar trabajo',
   TERMINADO: 'Marcar terminado',
   ENTREGADO: 'Entregar al cliente',
   CANCELADO: 'Cancelar orden',
@@ -47,6 +47,7 @@ export const ESTADOS_ADELANTO: EstadoOrden[] = ['RECIBIDO', 'EN_DIAGNOSTICO'];
 
 export function validarTransicion(
   orden: Pick<OrdenTrabajo, 'estado' | 'diagnostico' | 'mecanicoId' | 'sinRepuestos'> & {
+    tipoAtencion?: 'DIRECTO' | 'REVISION';
     totalRepuestos: number;
     saldo?: number;
     pagado?: number;
@@ -55,7 +56,9 @@ export function validarTransicion(
   destino: EstadoOrden,
   comentario?: string | null,
 ): string | null {
-  if (!TRANSICIONES[orden.estado].includes(destino)) {
+  const directo = orden.tipoAtencion === 'DIRECTO';
+  const saltoDirecto = directo && orden.estado === 'RECIBIDO' && destino === 'EN_REPARACION';
+  if (!TRANSICIONES[orden.estado].includes(destino) && !saltoDirecto) {
     return `No se puede pasar de ${orden.estado} a ${destino}`;
   }
   // RN-30: un adelanto puede superar el total mientras se arma el presupuesto, pero no se cierra así.
@@ -67,7 +70,8 @@ export function validarTransicion(
       if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el diagnóstico';
       break;
     case 'EN_REPARACION':
-      if (!orden.diagnostico?.trim()) return 'Registre el diagnóstico antes de iniciar la reparación';
+      if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el trabajo';
+      if (!directo && !orden.diagnostico?.trim()) return 'Registre el diagnóstico antes de iniciar la reparación';
       break;
     case 'TERMINADO':
       if (orden.totalRepuestos === 0 && !orden.sinRepuestos) {

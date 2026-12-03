@@ -37,9 +37,18 @@ import {
   imports: [IconoComponent, RouterLink, FormsModule, DatePipe, DecimalPipe],
   templateUrl: './orden-detalle.component.html',
   styles: `
-    .fotos-resumen { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .fotos-resumen h2, .fotos-resumen p { margin: 0; }
-    .fotos-resumen p { margin-top: 6px; }
+    .detalle-presupuesto { border: 1px solid var(--borde); border-radius: 14px; margin-bottom: 20px; background: var(--superficie); }
+    .detalle-presupuesto > summary { padding: 16px 18px; cursor: pointer; font-weight: 600; }
+    .detalle-presupuesto > summary span { margin-left: 10px; font-weight: 400; }
+    .detalle-contenido { padding: 0 12px 12px; }
+    .detalle-contenido .card { margin-top: 12px; margin-bottom: 0; }
+    .aviso-compacto { margin: 14px 0; border-radius: 8px; background: #25a85a0a; }
+    .aviso-compacto > summary { padding: 10px 14px; cursor: pointer; font-weight: 600; }
+    .aviso-contenido { padding: 0 14px 14px; }
+    summary:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+    .cab-seccion .fotos-boton { min-height: 32px; padding: 4px 10px; font-size: .8rem;
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; }
+    .fotos-cantidad { padding: 1px 6px; border-radius: 999px; background: var(--superficie-2); font-weight: 700; }
     .galeria-fotos { width: min(900px, calc(100% - 24px)); max-height: 92dvh; padding: 0;
       border: 1px solid var(--borde); border-radius: 18px; background: var(--superficie); color: var(--texto);
       box-shadow: 0 24px 80px #0008; }
@@ -209,6 +218,7 @@ export class OrdenDetalleComponent implements OnInit {
 
   readonly siguientes = computed(() => {
     const o = this.orden();
+    if (o?.tipoAtencion === 'DIRECTO' && o.estado === 'RECIBIDO') return ['EN_REPARACION', 'CANCELADO'] as EstadoOrden[];
     return o ? TRANSICIONES[o.estado] : [];
   });
   readonly editable = computed(() => {
@@ -229,12 +239,15 @@ export class OrdenDetalleComponent implements OnInit {
   });
 
   /** La página muestra solo lo que corresponde al paso actual de la orden. */
-  readonly pasos = ['Recibido', 'Diagnóstico', 'Reparación', 'Terminado', 'Entregado'];
+  readonly estadosPasos = computed<EstadoOrden[]>(() => this.orden()?.tipoAtencion === 'DIRECTO' && this.orden()?.estado !== 'EN_DIAGNOSTICO'
+    ? ['RECIBIDO', 'EN_REPARACION', 'TERMINADO', 'ENTREGADO']
+    : ['RECIBIDO', 'EN_DIAGNOSTICO', 'EN_REPARACION', 'TERMINADO', 'ENTREGADO']);
+  readonly pasos = computed(() => this.estadosPasos().map(e => ESTADO_INFO[e].texto));
   readonly pasoActual = computed(() =>
-    ['RECIBIDO', 'EN_DIAGNOSTICO', 'EN_REPARACION', 'TERMINADO', 'ENTREGADO'].indexOf(this.orden()?.estado ?? ''),
+    this.estadosPasos().indexOf(this.orden()?.estado as EstadoOrden),
   );
   /** Diagnóstico, repuestos y mano de obra: se trabajan en diagnóstico y reparación. */
-  readonly enTrabajo = computed(() => this.pasoActual() === 1 || this.pasoActual() === 2);
+  readonly enTrabajo = computed(() => ['EN_DIAGNOSTICO', 'EN_REPARACION'].includes(this.orden()?.estado ?? ''));
   /** En diagnóstico se arma el precio: sin cobros (salvo que ya existan pagos). */
   readonly presupuestando = computed(() => this.orden()?.estado === 'EN_DIAGNOSTICO' && !this.orden()?.pagos?.length);
   /** Ya pasó la etapa de trabajo (terminado, entregado o cancelado con costos). */
@@ -342,6 +355,12 @@ export class OrdenDetalleComponent implements OnInit {
   elegirServicio(id: string) {
     const s = this.servicios().find((x) => x.id === id);
     this.mo = { servicioId: id, descripcion: s?.nombre ?? '', monto: s?.precio ?? null };
+  }
+
+  cambiarNombreServicio() {
+    // Al escribir un trabajo distinto, no reutilizar el precio del servicio anterior.
+    if (this.mo.servicioId) this.mo.monto = null;
+    this.mo.servicioId = '';
   }
 
   /** Servicios del catálogo que coinciden con lo escrito en la mano de obra. */
