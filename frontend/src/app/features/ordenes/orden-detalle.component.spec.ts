@@ -52,6 +52,23 @@ describe('Pantalla del detalle de la orden', () => {
     await render();
   });
 
+  it('mantiene las fotos ocultas hasta abrir la galería y permite recorrerlas y cerrarla', async () => {
+    fixture.componentInstance.orden.set({ ...actual, fotosRecepcion: [
+      'data:image/jpeg;base64,/9j/AAAA', 'data:image/jpeg;base64,/9j/BBBB',
+    ] });
+    await render();
+    const galeria = html().querySelector('dialog') as HTMLDialogElement;
+    expect(galeria.open).toBeFalse();
+    await abrir('Ver fotos');
+    expect(galeria.open).toBeTrue();
+    (galeria.querySelector('[aria-label="Foto siguiente"]') as HTMLButtonElement).click();
+    await render();
+    expect(galeria.querySelector('img')?.getAttribute('alt')).toBe('Foto de recepción 2');
+    (galeria.querySelector('[aria-label="Cerrar galería"]') as HTMLButtonElement).click();
+    await render();
+    expect(galeria.open).toBeFalse();
+  });
+
   it('en Recibido muestra asignación y adelanto, sin formularios de trabajo', async () => {
     fixture.componentInstance.orden.set(orden('RECIBIDO')); await render();
     expect(html().textContent).toContain('Adelanto del cliente');

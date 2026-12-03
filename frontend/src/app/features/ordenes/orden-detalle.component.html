@@ -98,6 +98,32 @@
 
     <div class="grid-2">
       <!-- Recepción -->
+      @if (o.fotosRecepcion?.length) {
+        <section class="card fotos-resumen">
+          <div>
+            <h2>Fotos de recepción</h2>
+            <p class="item-sub">{{ o.fotosRecepcion?.length }} foto(s) del estado de ingreso</p>
+          </div>
+          <button type="button" class="btn btn-sec" (click)="fotoActual.set(0); galeria.showModal()">Ver fotos</button>
+        </section>
+        <dialog #galeria class="galeria-fotos" aria-labelledby="titulo-galeria"
+          (click)="$event.target === galeria && galeria.close()"
+          (keydown.arrowleft)="moverFoto(-1); $event.preventDefault()"
+          (keydown.arrowright)="moverFoto(1); $event.preventDefault()">
+          <div class="galeria-contenido">
+            <div class="modal-form-cab">
+              <h2 id="titulo-galeria">Fotos de recepción</h2>
+              <button type="button" class="cerrar" aria-label="Cerrar galería" (click)="galeria.close()" autofocus><app-icono nombre="quitar" /></button>
+            </div>
+            <img class="galeria-imagen" [src]="o.fotosRecepcion?.[fotoActual()]" [alt]="'Foto de recepción ' + (fotoActual() + 1)" />
+            <div class="galeria-controles">
+              <button type="button" class="btn btn-sec" (click)="moverFoto(-1)" [disabled]="(o.fotosRecepcion?.length ?? 0) < 2" aria-label="Foto anterior">‹</button>
+              <span aria-live="polite">{{ fotoActual() + 1 }} / {{ o.fotosRecepcion?.length }}</span>
+              <button type="button" class="btn btn-sec" (click)="moverFoto(1)" [disabled]="(o.fotosRecepcion?.length ?? 0) < 2" aria-label="Foto siguiente">›</button>
+            </div>
+          </div>
+        </dialog>
+      }
       <section class="card">
         <h2>Recepción</h2>
         <dl class="datos">

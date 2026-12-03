@@ -37,6 +37,17 @@ import {
   imports: [IconoComponent, RouterLink, FormsModule, DatePipe, DecimalPipe],
   templateUrl: './orden-detalle.component.html',
   styles: `
+    .fotos-resumen { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .fotos-resumen h2, .fotos-resumen p { margin: 0; }
+    .fotos-resumen p { margin-top: 6px; }
+    .galeria-fotos { width: min(900px, calc(100% - 24px)); max-height: 92dvh; padding: 0;
+      border: 1px solid var(--borde); border-radius: 18px; background: var(--superficie); color: var(--texto);
+      box-shadow: 0 24px 80px #0008; }
+    .galeria-fotos::backdrop { background: #000b; backdrop-filter: blur(4px); }
+    .galeria-contenido { padding: 18px; }
+    .galeria-imagen { display: block; width: 100%; height: min(60dvh, 600px); object-fit: contain; border-radius: 10px; background: #000; }
+    .galeria-controles { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 14px; }
+    .galeria-controles button { font-size: 24px; min-width: 44px; }
     .aviso-whatsapp { border-left: 4px solid #25a85a; }
     .boton-whatsapp { background: #16753d; color: #fff; margin-top: 10px; }
     .boton-whatsapp:hover { background: #105c30; color: #fff; }
@@ -168,6 +179,12 @@ export class OrdenDetalleComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
   readonly procesando = signal(false);
+  readonly fotoActual = signal(0);
+
+  moverFoto(direccion: number) {
+    const cantidad = this.orden()?.fotosRecepcion?.length ?? 0;
+    if (cantidad) this.fotoActual.update(i => (i + direccion + cantidad) % cantidad);
+  }
 
   /** Transición que requiere comentario (cancelar / reabrir) a la espera de confirmar. */
   readonly confirmando = signal<EstadoOrden | null>(null);
