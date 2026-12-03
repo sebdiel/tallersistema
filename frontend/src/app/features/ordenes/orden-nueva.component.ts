@@ -47,14 +47,6 @@ const hoyLocal = () => aIso(new Date());
       <!-- 1. Vehículo -->
       <section class="card">
         <h2>1. Vehículo</h2>
-        <div class="filtros" style="margin-top: 0">
-          <button type="button" [class.activo]="modo() === 'existente'" (click)="modo.set('existente')">
-            Ya registrado
-          </button>
-          <button type="button" [class.activo]="modo() === 'nuevo'" (click)="cambiarANuevo()">
-            Vehículo nuevo
-          </button>
-        </div>
 
         @if (modo() === 'existente') {
           @if (vehiculo(); as v) {
@@ -203,7 +195,9 @@ const hoyLocal = () => aIso(new Date());
 
           <h2 style="margin-top: 16px">Propietario</h2>
           <div class="filtros" style="margin-top: 0">
-            <button type="button" [class.activo]="!clienteNuevo()" (click)="clienteNuevo.set(false)">Cliente registrado</button>
+            @if (clienteNuevo()) {
+              <button type="button" (click)="clienteNuevo.set(false)">Usar cliente seleccionado</button>
+            }
             <button type="button" [class.activo]="clienteNuevo()" (click)="clienteNuevo.set(true)">Cliente nuevo</button>
           </div>
           @if (clienteNuevo()) {
@@ -223,21 +217,17 @@ const hoyLocal = () => aIso(new Date());
             </form>
           } @else {
             <div class="campo">
-              <input class="buscador" placeholder="Filtrar por nombre o teléfono…" (input)="buscarCliente($any($event.target).value)" />
-              @if (busquedaCliente().trim() && clientes().length === 0) {
-                <div class="item-sub" style="margin-top: 8px">
-                  No se encontró un cliente con ese dato.
-                  <button type="button" class="btn btn-sec" style="margin-left: 8px" (click)="agregarClienteDesdeBusqueda()">
-                    + Registrar “{{ busquedaCliente().trim() }}”
-                  </button>
-                </div>
-              }
+              @if (clienteId.value && nombreClienteElegido()) {
+                <div class="item-sub">Propietario seleccionado</div>
+                <strong>{{ nombreClienteElegido() }}</strong>
+              } @else {
               <select [formControl]="clienteId" style="margin-top: 6px">
                 <option value="">Seleccione…</option>
                 @for (c of clientes(); track c.id) {
                   <option [value]="c.id">{{ c.nombre }} — {{ c.telefono }}</option>
                 }
               </select>
+              }
             </div>
           }
           <div class="acciones">
@@ -319,7 +309,6 @@ export class OrdenNuevaComponent implements OnInit {
   readonly vehiculo = signal<Vehiculo | null>(null);
   readonly vehiculos = signal<Vehiculo[]>([]);
   readonly clientes = signal<Cliente[]>([]);
-  readonly busquedaCliente = signal('');
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -403,20 +392,6 @@ export class OrdenNuevaComponent implements OnInit {
     }
   }
 
-  async buscarCliente(q: string) {
-    this.busquedaCliente.set(q);
-    this.clientes.set(await this.datos.buscarClientes(q));
-  }
-
-  agregarClienteDesdeBusqueda() {
-    const nombre = this.busquedaCliente().trim();
-    if (!nombre) return;
-    this.clienteNuevo.set(true);
-    this.cliente.controls.nombre.setValue(nombre);
-    this.clienteId.setValue('');
-    this.errorNuevo.set(null);
-  }
-
   elegirVehiculo(v: Vehiculo) {
     this.vehiculo.set(v);
     this.form.controls.kilometrajeIngreso.setValue(v.kilometraje);
@@ -435,7 +410,10 @@ export class OrdenNuevaComponent implements OnInit {
       clientes.unshift(propietarioActual);
     }
     this.clientes.set(clientes);
-    if (propietarioActual?.activo) this.clienteId.setValue(propietarioActual.id);
+    if (propietarioActual?.activo) {
+      this.clienteId.setValue(propietarioActual.id);
+      this.clienteNuevo.set(false);
+    }
   }
 
   /** Valida el vehículo y el dueño antes de cerrar la ventana. */
