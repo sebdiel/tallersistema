@@ -126,6 +126,26 @@ describe('Flujo real de órdenes con PostgreSQL aislado', () => {
       .send({ descripcion: 'Cargo posterior', monto: 10 }).expect(400);
   });
 
+  it('guarda, busca y permite corregir la marca y el modelo compatibles del repuesto', async () => {
+    const r = await api().post('/api/repuestos').set('Authorization', auth())
+      .send({ codigo: 'COMP-01', nombre: 'Filtro compatible', marca: 'Bosch',
+        marcaVehiculo: ' Toyota ', modeloVehiculo: ' Corolla ', stock: 2 }).expect(201);
+    expect(r.body).toMatchObject({ marca: 'Bosch', marcaVehiculo: 'Toyota', modeloVehiculo: 'Corolla' });
+    const encontrados = await api().get('/api/repuestos').query({ q: 'corolla toyota' })
+      .set('Authorization', auth()).expect(200);
+    expect(encontrados.body.map((p: { id: string }) => p.id)).toEqual([r.body.id]);
+    await api().patch(`/api/repuestos/${r.body.id}`).set('Authorization', auth())
+      .send({ modeloVehiculo: 'Yaris' }).expect(200);
+    const actualizado = await api().get(`/api/repuestos/${r.body.id}`).set('Authorization', auth()).expect(200);
+    expect(actualizado.body.repuesto.modeloVehiculo).toBe('Yaris');
+    await api().patch(`/api/repuestos/${r.body.id}`).set('Authorization', auth())
+      .send({ marcaVehiculo: '', modeloVehiculo: '' }).expect(200);
+    const sinCompatibilidad = await api().get(`/api/repuestos/${r.body.id}`).set('Authorization', auth()).expect(200);
+    expect(sinCompatibilidad.body.repuesto).toMatchObject({ marcaVehiculo: null, modeloVehiculo: null });
+    await api().post('/api/repuestos').set('Authorization', auth())
+      .send({ codigo: 'COMP-02', nombre: 'Filtro inválido', modeloVehiculo: 'x'.repeat(81) }).expect(400);
+  });
+
   it('permite trabajo directo sin diagnóstico y rechaza volver a revisión', async () => {
     let r = await api().post('/api/ordenes').set('Authorization', auth())
       .send({ vehiculoId, kilometrajeIngreso: 1000, problemaReportado: 'Cambio de aceite', tipoAtencion: 'DIRECTO' }).expect(201);

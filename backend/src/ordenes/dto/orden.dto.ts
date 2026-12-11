@@ -1,6 +1,8 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsIn,
+  ArrayMaxSize,
   IsBoolean,
   IsDate,
   Matches,
@@ -39,6 +41,17 @@ export class RepuestoSugeridoDto {
 }
 
 export class CreateOrdenDto {
+  @IsOptional()
+  @IsIn(['DIRECTO', 'REVISION'])
+  tipoAtencion?: 'DIRECTO' | 'REVISION';
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @IsString({ each: true })
+  @MaxLength(180000, { each: true })
+  @Matches(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/, { each: true, message: 'Fotografía JPEG inválida' })
+  fotosRecepcion?: string[];
+
   /** Opcional: lo envía el frontend cuando la OT se creó sin conexión. */
   @IsOptional()
   @IsUUID()
@@ -93,6 +106,9 @@ export class CreateOrdenDto {
 }
 
 export class UpdateOrdenDto {
+  @IsOptional()
+  @IsIn(['DIRECTO', 'REVISION'])
+  tipoAtencion?: 'DIRECTO' | 'REVISION';
   /** RN-26: día de entrega acordado con el cliente (AAAA-MM-DD). */
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Fecha de entrega estimada inválida' })

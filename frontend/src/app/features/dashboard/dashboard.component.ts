@@ -128,7 +128,7 @@ export class DashboardComponent implements OnInit {
         ayuda: `Venta de repuestos: ${formatoBs(a.repuestos)}`,
       },
       {
-        titulo: 'Mano de obra facturada',
+        titulo: 'Servicios facturados',
         valor: formatoBs(a.manoObra),
         delta: delta('manoObra'),
         subirEsBueno: true,

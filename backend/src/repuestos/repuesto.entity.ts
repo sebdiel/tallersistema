@@ -25,6 +25,12 @@ export class Repuesto extends BaseEntity {
   @Column({ type: 'varchar', length: 60, nullable: true })
   marca: string | null;
 
+  @Column({ name: 'marca_vehiculo', type: 'varchar', length: 60, nullable: true })
+  marcaVehiculo: string | null;
+
+  @Column({ name: 'modelo_vehiculo', type: 'varchar', length: 80, nullable: true })
+  modeloVehiculo: string | null;
+
   @Column({ type: 'varchar', length: 15, default: 'UNIDAD' })
   unidad: string;
 

@@ -152,6 +152,8 @@ export interface Repuesto {
   codigo: string;
   nombre: string;
   marca: string | null;
+  marcaVehiculo?: string | null;
+  modeloVehiculo?: string | null;
   unidad: string;
   stock: number;
   stockMinimo: number;
@@ -196,6 +198,7 @@ export interface Persona {
 }
 
 export interface OrdenTrabajo {
+  tipoAtencion?: 'DIRECTO' | 'REVISION';
   id: string;
   /** null mientras la OT creada sin conexión no llega al servidor. */
   numero: number | null;
@@ -205,6 +208,7 @@ export interface OrdenTrabajo {
   estado: EstadoOrden;
   problemaReportado: string;
   observacionesRecepcion: string | null;
+  fotosRecepcion?: string[] | null;
   diagnostico: string | null;
   kilometrajeIngreso: number;
   sinRepuestos: boolean;

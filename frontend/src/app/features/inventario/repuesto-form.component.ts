@@ -30,8 +30,8 @@ import { UNIDADES } from '../../core/models';
             <input id="nombre" formControlName="nombre" placeholder="Filtro de aceite" />
           </div>
           <div class="campo">
-            <label for="marca">Marca</label>
-            <input id="marca" formControlName="marca" />
+            <label for="marca">Marca del repuesto</label>
+            <input id="marca" formControlName="marca" maxlength="60" placeholder="Ej.: Bosch, Denso" />
           </div>
           <div class="campo">
             <label for="unidad">Unidad</label>
@@ -47,6 +47,14 @@ import { UNIDADES } from '../../core/models';
               <input id="stock" type="number" inputmode="decimal" min="0" formControlName="stock" />
             </div>
           }
+          <div class="campo">
+            <label for="marca-vehiculo">Marca del vehículo (opcional)</label>
+            <input id="marca-vehiculo" formControlName="marcaVehiculo" maxlength="60" placeholder="Ej.: Toyota" />
+          </div>
+          <div class="campo">
+            <label for="modelo-vehiculo">Modelo del vehículo (opcional)</label>
+            <input id="modelo-vehiculo" formControlName="modeloVehiculo" maxlength="80" placeholder="Ej.: Corolla" />
+          </div>
           <div class="campo">
             <label for="min">Stock mínimo (alerta)</label>
             <input id="min" type="number" inputmode="decimal" min="0" formControlName="stockMinimo" />
@@ -87,6 +95,8 @@ export class RepuestoFormComponent implements OnInit {
     codigo: ['', [Validators.required, Validators.pattern(/^[0-9A-Za-z._-]{2,30}$/)]],
     nombre: ['', [Validators.required, Validators.minLength(2)]],
     marca: [''],
+    marcaVehiculo: ['', Validators.maxLength(60)],
+    modeloVehiculo: ['', Validators.maxLength(80)],
     unidad: ['UNIDAD'],
     stock: [0, Validators.min(0)],
     stockMinimo: [0, Validators.min(0)],
@@ -100,7 +110,8 @@ export class RepuestoFormComponent implements OnInit {
     if (!id) return;
     this.api.detalle(id).subscribe({
       next: ({ repuesto: r }) =>
-        this.form.patchValue({ ...r, marca: r.marca ?? '', ubicacion: r.ubicacion ?? '' }),
+        this.form.patchValue({ ...r, marca: r.marca ?? '', marcaVehiculo: r.marcaVehiculo ?? '',
+          modeloVehiculo: r.modeloVehiculo ?? '', ubicacion: r.ubicacion ?? '' }),
       error: (err) => this.error.set(mensajeError(err)),
     });
   }

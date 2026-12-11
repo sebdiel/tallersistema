@@ -40,6 +40,12 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
 
         <section class="card">
           <dl class="datos">
+            <dt>Marca del repuesto</dt>
+            <dd>{{ r.marca || 'Sin especificar' }}</dd>
+            <dt>Marca del vehículo</dt>
+            <dd>{{ r.marcaVehiculo || 'Sin especificar' }}</dd>
+            <dt>Modelo del vehículo</dt>
+            <dd>{{ r.modeloVehiculo || 'Sin especificar' }}</dd>
             <dt>Stock actual</dt>
             <dd [class.stock-bajo]="r.stock <= r.stockMinimo">{{ r.stock | number }} {{ r.unidad.toLowerCase() }}</dd>
             <dt>Stock mínimo</dt>

@@ -190,6 +190,8 @@ export class OrdenesService {
         estado: EstadoOrden.RECIBIDO,
         problemaReportado: dto.problemaReportado,
         observacionesRecepcion: dto.observacionesRecepcion ?? null,
+        tipoAtencion: dto.tipoAtencion ?? 'REVISION',
+        fotosRecepcion: dto.fotosRecepcion ?? null,
         kilometrajeIngreso: dto.kilometrajeIngreso,
         fechaIngreso,
         fechaEntregaEstimada: validarEntregaEstimada(dto.fechaEntregaEstimada, fechaIngreso),
@@ -219,6 +221,9 @@ export class OrdenesService {
       this.verificarPermiso(user, orden);
 
       const editables = [EstadoOrden.RECIBIDO, ...ESTADOS_CON_REPUESTOS];
+      if (dto.tipoAtencion !== undefined && ![EstadoOrden.RECIBIDO, EstadoOrden.EN_DIAGNOSTICO].includes(orden.estado)) {
+        throw new BadRequestException('El tipo de atención solo se cambia antes de iniciar el trabajo');
+      }
       if (!editables.includes(orden.estado)) {
         throw new BadRequestException('La orden ya no se puede modificar en estado ' + orden.estado);
       }
@@ -295,6 +300,7 @@ export class OrdenesService {
       const fecha = fechaValida(dto.fecha, ultimo?.fecha ?? orden.fechaIngreso);
 
       const cambios: Partial<OrdenTrabajo> = { estado: dto.estado, mecanicoId: orden.mecanicoId };
+      if (dto.estado === EstadoOrden.EN_DIAGNOSTICO) cambios.tipoAtencion = 'REVISION';
       if (dto.estado === EstadoOrden.TERMINADO) cambios.fechaTerminado = fecha;
       if (dto.estado === EstadoOrden.EN_REPARACION) cambios.fechaTerminado = null;
       // RN-29: al pasar de diagnóstico a reparación se guarda el total que aceptó el cliente.
@@ -424,7 +430,7 @@ export class OrdenesService {
       this.verificarEstadoCostos(orden);
 
       if (dto.id && (await m.exists(OrdenManoObra, { where: { id: dto.id } }))) {
-        throw new ConflictException('La mano de obra ya fue registrada');
+        throw new ConflictException('El servicio ya fue registrado');
       }
       let descripcion = dto.descripcion;
       let monto = dto.monto;
@@ -437,7 +443,7 @@ export class OrdenesService {
         monto ??= servicio.precio;
       }
       if (!descripcion) throw new BadRequestException('Describa el trabajo realizado');
-      if (monto === undefined) throw new BadRequestException('Indique el monto de la mano de obra');
+      if (monto === undefined) throw new BadRequestException('Indique el precio del servicio');
 
       const mecanicoId = dto.mecanicoId ?? orden.mecanicoId;
       if (mecanicoId) await this.verificarMecanico(m, orden.tallerId, mecanicoId);
@@ -461,7 +467,7 @@ export class OrdenesService {
       this.verificarPermiso(user, orden);
       this.verificarEstadoCostos(orden);
       const linea = await m.findOne(OrdenManoObra, { where: { id: lineaId, ordenId: id } });
-      if (!linea) throw new NotFoundException('La mano de obra no está en la orden');
+      if (!linea) throw new NotFoundException('El servicio no está en la orden');
       await this.verificarTotalCubrePagos(m, orden, linea.monto);
       await m.delete(OrdenManoObra, linea.id);
     });
@@ -546,7 +552,7 @@ export class OrdenesService {
       this.verificarPermiso(user, orden);
       this.verificarEstadoCostos(orden);
       const linea = await m.findOne(OrdenManoObra, { where: { id: lineaId, ordenId: id } });
-      if (!linea) throw new NotFoundException('La mano de obra no está en la orden');
+      if (!linea) throw new NotFoundException('El servicio no está en la orden');
 
       const monto = dto.monto ?? linea.monto;
       if (orden.presupuestoAprobado != null &&

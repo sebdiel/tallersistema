@@ -7,6 +7,7 @@ import { ServiciosApi, TallerApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { Servicio } from '../../core/models';
 import { AuthService } from '../../core/auth.service';
+import { PwaService } from '../../core/pwa.service';
 import { SyncService } from '../../core/sync.service';
 import { TemaService } from '../../core/tema.service';
 import { IconoComponent } from '../../layout/icono.component';
@@ -36,6 +37,35 @@ import { IconoComponent } from '../../layout/icono.component';
             {{ temas.tema() === 'claro' ? '◐ Cambiar a oscuro' : '◑ Cambiar a claro' }}
           </button>
         </div>
+        @if (esAdmin) {
+          <div class="fila-opcion">
+            <div>
+              <strong>Aplicación (PWA)</strong>
+              <p class="item-sub">
+                @if (pwa.instalada()) {
+                  MotoraApp ya está instalada en este dispositivo.
+                } @else if (pwa.puedeInstalarDirecto()) {
+                  Lista para instalar como aplicación en tu dispositivo.
+                } @else {
+                  Instala MotoraApp en tu computadora, tablet o celular para acceso rápido y uso sin conexión.
+                }
+              </p>
+            </div>
+            @if (pwa.instalada()) {
+              <span class="etiqueta etiqueta-ok">Instalada</span>
+            } @else {
+              <button type="button" class="btn btn-sec" [disabled]="pwa.instalando()" (click)="instalarApp()">
+                <app-icono nombre="descargar" />
+                {{ pwa.instalando() ? 'Instalando…' : 'Descargar app' }}
+              </button>
+            }
+          </div>
+          @if (guiaPwa()) {
+            <div class="alerta alerta-info" style="margin-top: 8px; margin-bottom: 4px" role="status">
+              {{ guiaPwa() }}
+            </div>
+          }
+        }
         <div class="fila-opcion">
           <div>
             <strong>Cerrar sesión</strong>
@@ -78,7 +108,7 @@ import { IconoComponent } from '../../layout/icono.component';
       <section class="card">
         <h2>Catálogo de servicios</h2>
         <p class="item-sub" style="margin-top: 0">
-          Precios estándar de mano de obra. Al cargar un servicio en una orden se usa este precio,
+          Precios del trabajo del mecánico, sin incluir repuestos. Al cargar un servicio en una orden se usa este precio,
           así los presupuestos no dependen de la memoria de cada mecánico.
         </p>
 
@@ -141,7 +171,7 @@ import { IconoComponent } from '../../layout/icono.component';
 
       <section class="card">
         <h2>Reparaciones frecuentes para agregar</h2>
-        <p class="item-sub" style="margin-top: 0">Sugerencias basadas en mano de obra libre repetida en órdenes anteriores. Revise el precio promedio antes de añadirlas al catálogo.</p>
+        <p class="item-sub" style="margin-top: 0">Sugerencias basadas en servicios personalizados repetidos en órdenes anteriores. Revise el precio promedio antes de añadirlas al catálogo.</p>
         <input class="buscador" [(ngModel)]="filtroFrecuentes" placeholder="Filtrar reparaciones frecuentes…" />
         <table class="tabla">
           <thead><tr><th>Reparación</th><th>Veces</th><th>Precio sugerido (Bs)</th><th></th></tr></thead>
@@ -202,7 +232,9 @@ export class ConfiguracionComponent implements OnInit {
   private readonly sync = inject(SyncService);
   readonly auth = inject(AuthService);
   readonly temas = inject(TemaService);
+  readonly pwa = inject(PwaService);
   readonly esAdmin = this.auth.tieneRol('ADMIN');
+  readonly guiaPwa = signal<string | null>(null);
 
   readonly servicios = signal<Servicio[]>([]);
   readonly frecuentes = signal<{ nombre: string; frecuencia: number; precioSugerido: number }[]>([]);
@@ -219,6 +251,13 @@ export class ConfiguracionComponent implements OnInit {
   async salir() {
     await this.sync.limpiarCache();
     this.auth.logout();
+  }
+
+  async instalarApp() {
+    this.guiaPwa.set(null);
+    const res = await this.pwa.intentarInstalar();
+    if (res.instalada) this.aviso.set(res.mensaje);
+    else this.guiaPwa.set(res.mensaje);
   }
 
   async ngOnInit() {

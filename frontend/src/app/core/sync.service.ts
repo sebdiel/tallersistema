@@ -112,7 +112,10 @@ export class SyncService {
   }
 
   listarConflictos() {
-    return db.conflictos.orderBy('creadaEn').toArray();
+    const usuarioId = this.auth.usuario()?.id;
+    // creadaEn no tiene índice en esta tabla. sortBy ordena la colección
+    // sin exigir una migración y conserva los conflictos ya almacenados.
+    return db.conflictos.filter((c) => c.usuarioId === usuarioId).sortBy('creadaEn');
   }
 
   async descartarConflicto(id: string) {
@@ -142,8 +145,16 @@ export class SyncService {
 
     this.sincronizando.set(true);
     try {
-      const cola = await this.colaDelUsuario();
-      if (cola.length > 0) {
+      let restantes = await this.colaDelUsuario();
+      while (restantes.length > 0) {
+        // Fotos comprimidas: limitar cada petición sin alterar el orden de las operaciones.
+        let bytes = 0;
+        const cola = [] as typeof restantes;
+        for (const op of restantes) {
+          const size = new TextEncoder().encode(JSON.stringify(op)).length;
+          if (cola.length && (bytes + size > 4_000_000 || cola.length >= 100)) break;
+          cola.push(op); bytes += size;
+        }
         const { resultados: lista } = await firstValueFrom(
           this.api.enviar(
             cola.map(({ id, tipo, ref, datos, creadaEn }) => ({ id, tipo, ref, datos, creadaEn })),
@@ -165,6 +176,8 @@ export class SyncService {
             }
           });
         }
+        if (!lista.length || lista.some(r => r.reintentar)) break;
+        restantes = await this.colaDelUsuario();
       }
 
       // Con la cola vacía, la copia local se reemplaza por la verdad del servidor.
@@ -191,6 +204,6 @@ export class SyncService {
 
   private async actualizarContadores() {
     this.pendientes.set((await this.colaDelUsuario()).length);
-    this.conflictos.set(await db.conflictos.count());
+    this.conflictos.set((await this.listarConflictos()).length);
   }
 }

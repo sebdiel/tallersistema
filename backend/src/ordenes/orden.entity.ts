@@ -67,6 +67,9 @@ export class OrdenTrabajo extends BaseEntity {
   @Column({ type: 'enum', enum: EstadoOrden, default: EstadoOrden.RECIBIDO })
   estado: EstadoOrden;
 
+  @Column({ name: 'tipo_atencion', type: 'varchar', length: 20, default: 'REVISION' })
+  tipoAtencion: 'DIRECTO' | 'REVISION';
+
   @Column({ name: 'problema_reportado', type: 'text' })
   problemaReportado: string;
 
@@ -76,6 +79,9 @@ export class OrdenTrabajo extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   diagnostico: string | null;
+
+  @Column({ name: 'fotos_recepcion', type: 'jsonb', nullable: true })
+  fotosRecepcion: string[] | null;
 
   @Column({ name: 'kilometraje_ingreso', type: 'integer' })
   kilometrajeIngreso: number;

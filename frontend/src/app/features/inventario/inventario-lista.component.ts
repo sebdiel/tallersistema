@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -23,7 +23,23 @@ import { Repuesto } from '../../core/models';
         }
       </div>
 
-      <input class="buscador" type="search" placeholder="Buscar por nombre, código o marca…" [formControl]="busqueda" />
+      <input class="buscador" type="search" aria-label="Buscar repuestos" placeholder="Buscar por nombre, código, marca o modelo…" [formControl]="busqueda" />
+      <div class="grid-2" style="margin-top: 12px">
+        <div class="campo">
+          <label for="filtro-marca">Marca del vehículo</label>
+          <select id="filtro-marca" [value]="marcaElegida()" (change)="elegirMarca($any($event.target).value)">
+            <option value="">Todas las marcas</option>
+            @for (marca of marcas(); track marca) { <option [value]="marca">{{ marca }}</option> }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filtro-modelo">Modelo del vehículo</label>
+          <select id="filtro-modelo" [value]="modeloElegido()" (change)="modeloElegido.set($any($event.target).value)">
+            <option value="">Todos los modelos</option>
+            @for (modelo of modelos(); track modelo) { <option [value]="modelo">{{ modelo }}</option> }
+          </select>
+        </div>
+      </div>
       <label style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
         <input type="checkbox" [formControl]="soloBajo" /> Solo stock bajo
       </label>
@@ -33,7 +49,7 @@ import { Repuesto } from '../../core/models';
       }
 
       <ul class="lista">
-        @for (r of repuestos(); track r.id) {
+        @for (r of visibles(); track r.id) {
           <li>
             <a class="item" [routerLink]="['/inventario', r.id]">
               <div>
@@ -43,6 +59,9 @@ import { Repuesto } from '../../core/models';
                   @if (r.marca) { · {{ r.marca }} }
                   @if (r.ubicacion) { · 📍 {{ r.ubicacion }} }
                 </div>
+                @if (r.marcaVehiculo || r.modeloVehiculo) {
+                  <div class="item-sub">Vehículo: {{ r.marcaVehiculo }} {{ r.modeloVehiculo }}</div>
+                }
               </div>
               <div style="text-align: right">
                 <div [class.stock-bajo]="r.stock <= r.stockMinimo">
@@ -66,6 +85,17 @@ export class InventarioListaComponent {
   readonly busqueda = new FormControl('', { nonNullable: true });
   readonly soloBajo = new FormControl(false, { nonNullable: true });
   readonly repuestos = signal<Repuesto[]>([]);
+  private readonly catalogo = signal<Repuesto[]>([]);
+  readonly marcaElegida = signal('');
+  readonly modeloElegido = signal('');
+  readonly marcas = computed(() => this.opciones(this.catalogo().map(r => r.marcaVehiculo)));
+  readonly modelos = computed(() => this.opciones(this.catalogo()
+    .filter(r => !this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida()))
+    .map(r => r.modeloVehiculo)));
+  readonly visibles = computed(() => this.repuestos().filter(r =>
+    (!this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida())) &&
+    (!this.modeloElegido() || this.igual(r.modeloVehiculo, this.modeloElegido()))));
+  private consulta = 0;
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
 
@@ -76,14 +106,36 @@ export class InventarioListaComponent {
     ])
       .pipe(takeUntilDestroyed())
       .subscribe(async ([q, bajo]) => {
+        const consulta = ++this.consulta;
         try {
           this.error.set(null);
-          this.repuestos.set(await this.datos.buscarRepuestos(q, bajo));
+          const lista = await this.datos.buscarRepuestos(q, bajo);
+          if (consulta !== this.consulta) return;
+          this.repuestos.set(lista);
+          if (!q.trim() && !bajo) this.catalogo.set(lista);
         } catch (err) {
-          this.error.set(mensajeError(err));
+          if (consulta === this.consulta) this.error.set(mensajeError(err));
         } finally {
-          this.cargando.set(false);
+          if (consulta === this.consulta) this.cargando.set(false);
         }
       });
+  }
+
+  elegirMarca(marca: string) {
+    this.marcaElegida.set(marca);
+    this.modeloElegido.set('');
+  }
+
+  private igual(a: string | null | undefined, b: string): boolean {
+    return (a ?? '').trim().toLocaleLowerCase('es-BO') === b.trim().toLocaleLowerCase('es-BO');
+  }
+
+  private opciones(valores: (string | null | undefined)[]): string[] {
+    const unicos = new Map<string, string>();
+    for (const valor of valores) {
+      const texto = valor?.trim();
+      if (texto) unicos.set(texto.toLocaleLowerCase('es-BO'), texto);
+    }
+    return [...unicos.values()].sort((a, b) => a.localeCompare(b, 'es-BO'));
   }
 }

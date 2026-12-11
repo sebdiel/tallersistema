@@ -20,11 +20,17 @@ import { IconoComponent } from '../../layout/icono.component';
   template: `
     <div class="barra-acciones no-imprimir">
       <a class="btn btn-sec" [routerLink]="['/ordenes', id()]">← Volver</a>
+      <button class="btn btn-sec" [disabled]="!pdf() || compartiendo()" (click)="compartirPdf()">
+        <app-icono nombre="comprobante" /> {{ compartiendo() ? 'Compartiendo…' : pdf() ? 'Compartir PDF' : 'Preparando PDF…' }}
+      </button>
       <button class="btn" (click)="imprimir()"><app-icono nombre="imprimir" /> Imprimir / Guardar PDF</button>
     </div>
 
     @if (error()) {
       <div class="alerta alerta-error no-imprimir" style="margin: 16px">{{ error() }}</div>
+    }
+    @if (avisoPdf()) {
+      <p class="alerta no-imprimir" role="status" style="margin: 16px">{{ avisoPdf() }}</p>
     }
 
     @if (orden(); as o) {
@@ -99,7 +105,7 @@ import { IconoComponent } from '../../layout/icono.component';
             @for (l of o.manoObra ?? []; track l.id) {
               <tr>
                 <td>
-                  Mano de obra: {{ l.descripcion }}
+                  Servicio: {{ l.descripcion }}
                   @if (l.motivoCambio) {
                     <div class="codigo">Cambio: {{ l.motivoCambio }}</div>
                   }
@@ -135,7 +141,7 @@ import { IconoComponent } from '../../layout/icono.component';
             @if (t.externos) {
               <tr><td>Repuestos externos</td><td class="num">{{ t.externos | number: '1.2-2' }}</td></tr>
             }
-            <tr><td>Mano de obra</td><td class="num">{{ t.manoObra | number: '1.2-2' }}</td></tr>
+            <tr><td>Servicios</td><td class="num">{{ t.manoObra | number: '1.2-2' }}</td></tr>
             @if (t.descuento > 0) {
               <tr><td>Descuento</td><td class="num">− {{ t.descuento | number: '1.2-2' }}</td></tr>
             }
@@ -192,6 +198,7 @@ import { IconoComponent } from '../../layout/icono.component';
     }
     .barra-acciones {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: 8px;
       padding: 12px 16px;
@@ -335,6 +342,9 @@ export class ComprobanteComponent implements OnInit {
   readonly orden = signal<OrdenTrabajo | null>(null);
   readonly taller = signal<Taller | null>(null);
   readonly error = signal<string | null>(null);
+  readonly pdf = signal<File | null>(null);
+  readonly compartiendo = signal(false);
+  readonly avisoPdf = signal<string | null>(null);
 
   /** Antes de terminar el trabajo el documento es un presupuesto. */
   readonly esPresupuesto = computed(() => {
@@ -351,6 +361,12 @@ export class ComprobanteComponent implements OnInit {
     try {
       this.orden.set(await this.datos.obtenerOrden(this.id()));
       this.taller.set(await this.datos.taller());
+      try {
+        const { crearComprobantePdf } = await import('./comprobante-pdf');
+        this.pdf.set(crearComprobantePdf(this.orden()!, this.taller()));
+      } catch {
+        this.avisoPdf.set('No se pudo preparar el archivo PDF. Puede usar Imprimir / Guardar PDF o volver a abrir el comprobante.');
+      }
     } catch (err) {
       this.error.set(mensajeError(err));
     }
@@ -358,5 +374,34 @@ export class ComprobanteComponent implements OnInit {
 
   imprimir() {
     window.print();
+  }
+
+  async compartirPdf() {
+    const archivo = this.pdf();
+    if (!archivo || this.compartiendo()) return;
+    this.avisoPdf.set(null);
+    this.compartiendo.set(true);
+    try {
+      // El archivo ya está preparado: conservar la activación del clic para Web Share.
+      if (navigator.share && navigator.canShare?.({ files: [archivo] })) {
+        await navigator.share({ files: [archivo], title: archivo.name });
+      } else {
+        this.descargarPdf(archivo);
+        this.avisoPdf.set('PDF descargado. Abra WhatsApp y adjúntelo como documento al cliente.');
+      }
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        this.descargarPdf(archivo);
+        this.avisoPdf.set('El dispositivo no permitió compartir. Se descargó el PDF para adjuntarlo en WhatsApp.');
+      }
+    } finally { this.compartiendo.set(false); }
+  }
+
+  private descargarPdf(archivo: File) {
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement('a');
+    enlace.href = url; enlace.download = archivo.name;
+    document.body.append(enlace); enlace.click(); enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }

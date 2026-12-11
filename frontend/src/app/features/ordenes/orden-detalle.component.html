@@ -109,7 +109,7 @@
         <dl class="datos">
           <dt>Tipo de atención</dt>
           <dd>
-            {{ o.tipoAtencion === 'DIRECTO' ? 'Servicio directo' : 'Revisión de falla' }}
+            {{ o.tipoAtencion === 'DIRECTO' ? 'Servicio directo' : 'Diagnóstico general' }}
           </dd>
           <dt>Vehículo</dt>
           <dd>
@@ -262,7 +262,7 @@
           @if (!o.repuestos?.length && !o.externos?.length) {
             <label style="display: flex; gap: 8px; align-items: center; margin-top: 12px">
               <input type="checkbox" [checked]="o.sinRepuestos" [disabled]="procesando()" (change)="marcarSinRepuestos($any($event.target).checked)" />
-              {{ o.estado === 'EN_DIAGNOSTICO' ? 'Este trabajo no necesita repuestos' : 'Este trabajo no usó repuestos' }} (solo mano de obra)
+              {{ o.estado === 'EN_DIAGNOSTICO' ? 'Este trabajo no necesita repuestos' : 'Este trabajo no usó repuestos' }} (solo servicios)
             </label>
           }
         </div>
@@ -411,7 +411,7 @@
 
       @if (editando()?.tipo === 'mo') {
         <div class="editor">
-          <strong>Cambiar mano de obra</strong>
+          <strong>Editar servicio</strong>
           <div class="grid-2">
             <div class="campo">
               <label for="emd">Descripción</label>
@@ -454,7 +454,7 @@
             <dt>Repuestos externos</dt>
             <dd class="num">Bs {{ t.externos | number: '1.2-2' }}</dd>
           }
-          <dt>Mano de obra</dt>
+          <dt>Servicios</dt>
           <dd class="num">Bs {{ t.manoObra | number: '1.2-2' }}</dd>
           <dt>Descuento</dt>
           <dd class="num">
@@ -621,7 +621,7 @@
             }
           <input
             class="buscador"
-            placeholder="Buscar repuesto por nombre o código…"
+            placeholder="Buscar por nombre, código, marca o modelo…"
             [(ngModel)]="filtroRepuesto"
             (ngModelChange)="filtrarRepuestos()"
             style="margin-bottom: 8px"
@@ -633,7 +633,7 @@
                 <option value="">Seleccione…</option>
                 @for (r of repuestos(); track r.id) {
                   <option [value]="r.id" [disabled]="r.stock <= 0">
-                    {{ r.nombre }} ({{ r.codigo }}) — stock {{ r.stock }}
+                    {{ r.nombre }} ({{ r.codigo }}) @if (r.marcaVehiculo || r.modeloVehiculo) { · {{ r.marcaVehiculo }} {{ r.modeloVehiculo }} } — stock {{ r.stock }}
                   </option>
                 }
               </select>
@@ -711,7 +711,7 @@
           </div>
         </div>
         @if (ext.origen === 'CLIENTE') {
-          <p class="item-sub">No se cobra: queda registrado que el repuesto lo puso el cliente. Cobre la instalación en Mano de obra.</p>
+          <p class="item-sub">No se cobra: queda registrado que el repuesto lo puso el cliente. Registre la instalación en Trabajos y servicios.</p>
         }
                 </div>
         </div>

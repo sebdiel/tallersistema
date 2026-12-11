@@ -46,7 +46,22 @@ const hoyLocal = () => aIso(new Date());
 
       <!-- 1. Vehículo -->
       <section class="card">
-        <h2>1. Vehículo</h2>
+        <h2>1. Tipo de atención</h2>
+        <div class="campo">
+          <label class="req" for="tipo-atencion">¿Qué atención necesita?</label>
+          <select id="tipo-atencion" [formControl]="form.controls.tipoAtencion" required aria-describedby="ayuda-tipo-atencion">
+            <option value="" disabled>Seleccione el tipo de atención…</option>
+            <option value="DIRECTO">Servicio directo</option>
+            <option value="REVISION">Diagnóstico general</option>
+          </select>
+          <span id="ayuda-tipo-atencion" class="item-sub">Servicio directo: trabajo solicitado, como cambio de aceite. Diagnóstico general: revisar el vehículo e identificar fallas antes de iniciar el trabajo.</span>
+          @if (form.controls.tipoAtencion.touched && form.controls.tipoAtencion.invalid) {
+            <span class="alerta alerta-error" role="alert">Seleccione el tipo de atención.</span>
+          }
+        </div>
+      </section>
+      <section class="card">
+        <h2>2. Vehículo</h2>
 
         @if (modo() === 'existente') {
           @if (vehiculo(); as v) {
@@ -109,7 +124,7 @@ const hoyLocal = () => aIso(new Date());
 
       <!-- 2. Recepción -->
       <form class="card" [formGroup]="form" (ngSubmit)="guardar()">
-        <h2>2. Recepción</h2>
+        <h2>3. Recepción</h2>
         <div class="campo">
           <label class="req" for="problema">Motivo de ingreso</label>
           <textarea id="problema" rows="3" formControlName="problemaReportado" placeholder="Ej.: ruido al frenar, cambio de aceite"></textarea>
@@ -155,9 +170,30 @@ const hoyLocal = () => aIso(new Date());
           <textarea id="obs" rows="2" formControlName="observacionesRecepcion" placeholder="Rayones, objetos dejados, nivel de combustible…"></textarea>
         </div>
 
+        <div class="campo" style="margin-top: 16px">
+          <label>Fotos de recepción (opcional, {{ fotos().length }}/5)</label>
+          <p class="item-sub">Se guardan con la orden, incluso sin conexión.</p>
+          <div class="acciones">
+            <button type="button" class="btn btn-sec" (click)="camara.click()" [disabled]="procesandoFotos() || fotos().length >= 5">Tomar foto</button>
+            <button type="button" class="btn btn-sec" (click)="galeria.click()" [disabled]="procesandoFotos() || fotos().length >= 5">Subir imágenes</button>
+          </div>
+          <input #camara type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="agregarFotos($event)" />
+          <input #galeria type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="agregarFotos($event)" />
+          @if (procesandoFotos()) { <p role="status">Preparando fotos…</p> }
+          @if (errorFotos()) { <p class="alerta alerta-error" role="alert">{{ errorFotos() }}</p> }
+          <div style="display:flex;flex-wrap:wrap;gap:12px">
+            @for (foto of fotos(); track $index; let i = $index) {
+              <div style="position:relative;display:inline-flex">
+                <img [src]="foto" [alt]="'Foto de recepción ' + (i + 1)" style="width:140px;height:105px;object-fit:cover;border-radius:8px" />
+                <button type="button" class="quitar-foto" [attr.aria-label]="'Quitar foto ' + (i + 1)" title="Quitar foto" (click)="quitarFoto(i)" [disabled]="procesandoFotos()"><app-icono nombre="quitar" /></button>
+              </div>
+            }
+          </div>
+        </div>
+
         <div class="acciones">
           <a class="btn btn-sec" routerLink="/ordenes">Cancelar</a>
-          <button class="btn" type="submit" [disabled]="guardando()">
+          <button class="btn" type="submit" [disabled]="guardando() || procesandoFotos()">
             {{ guardando() ? 'Guardando…' : 'Abrir orden de trabajo' }}
           </button>
         </div>
@@ -257,6 +293,13 @@ const hoyLocal = () => aIso(new Date());
     }
   `,
   styles: `
+    .quitar-foto { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+      border: 1px solid #ffffff80; border-radius: 50%; background: #000c; color: #fff;
+      cursor: pointer; font-size: 18px; box-shadow: 0 2px 6px #0004; }
+    .quitar-foto:hover { background: #b91c1c; }
+    .quitar-foto:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+    .quitar-foto:disabled { opacity: .5; cursor: wait; }
     .modal-form { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; padding: 22px; border-radius: 16px;
       background: var(--superficie); color: var(--texto); border-top: 5px solid #f5b301; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
     .modal-form-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -310,6 +353,9 @@ export class OrdenNuevaComponent implements OnInit {
   readonly vehiculos = signal<Vehiculo[]>([]);
   readonly clientes = signal<Cliente[]>([]);
   readonly guardando = signal(false);
+  readonly fotos = signal<string[]>([]);
+  readonly procesandoFotos = signal(false);
+  readonly errorFotos = signal<string | null>(null);
   readonly error = signal<string | null>(null);
 
   // RN-26: agenda de entregas
@@ -349,6 +395,7 @@ export class OrdenNuevaComponent implements OnInit {
   });
 
   readonly form = this.fb.nonNullable.group({
+    tipoAtencion: ['' as '' | 'DIRECTO' | 'REVISION', Validators.required],
     problemaReportado: ['', [Validators.required, Validators.minLength(5)]],
     kilometrajeIngreso: [0, [Validators.required, Validators.min(0)]],
     observacionesRecepcion: [''],
@@ -441,7 +488,53 @@ export class OrdenNuevaComponent implements OnInit {
     return this.clientes().find((c) => c.id === this.clienteId.value)?.nombre ?? '';
   }
 
+  quitarFoto(i: number) {
+    this.fotos.update(fotos => fotos.filter((_, index) => index !== i));
+  }
+
+  async agregarFotos(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.errorFotos.set(null);
+    this.procesandoFotos.set(true);
+    try {
+      for (const file of Array.from(input.files ?? [])) {
+        if (this.fotos().length >= 5) {
+          this.errorFotos.set('Puede agregar hasta 5 fotos.'); break;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+          this.errorFotos.set('Use fotos JPG, PNG o WebP de hasta 20 MB.'); continue;
+        }
+        const bitmap = await createImageBitmap(file);
+        try {
+          const canvas = document.createElement('canvas');
+          let scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+          let data = '';
+          do {
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('No se pudo procesar la foto');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            data = canvas.toDataURL('image/jpeg', 0.75);
+            scale *= 0.8;
+          } while (data.length > 175000 && scale > 0.01);
+          if (data.length > 175000) throw new Error('Foto demasiado grande');
+          this.fotos.update(fotos => [...fotos, data]);
+        } finally { bitmap.close(); }
+      }
+    } catch { this.errorFotos.set('No se pudo leer una foto. Pruebe con otra imagen.'); }
+    finally { this.procesandoFotos.set(false); input.value = ''; }
+  }
+
   async guardar() {
+    if (this.procesandoFotos()) return;
+    const tipoAtencion = this.form.controls.tipoAtencion.value;
+    if (tipoAtencion !== 'DIRECTO' && tipoAtencion !== 'REVISION') {
+      this.form.controls.tipoAtencion.markAsTouched();
+      this.error.set('Seleccione el tipo de atención antes de abrir la orden');
+      return;
+    }
     this.error.set(null);
     const esNuevo = this.modo() === 'nuevo';
 
@@ -471,6 +564,8 @@ export class OrdenNuevaComponent implements OnInit {
         problemaReportado: f.problemaReportado,
         kilometrajeIngreso: Number(f.kilometrajeIngreso),
         observacionesRecepcion: f.observacionesRecepcion,
+        tipoAtencion,
+        fotosRecepcion: this.fotos(),
         fechaEntregaEstimada: this.entrega(),
         costoEstimado: f.costoEstimado != null && String(f.costoEstimado) !== '' ? Number(f.costoEstimado) : null,
       });

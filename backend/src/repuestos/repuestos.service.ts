@@ -46,9 +46,9 @@ export class RepuestosService {
     if (!incluirInactivos) qb.andWhere('r.activo = true');
     // HU-14: repuestos en o por debajo del stock mínimo.
     if (soloBajoStock) qb.andWhere('r.stock <= r.stock_minimo');
-    if (q?.trim()) {
-      qb.andWhere('(r.codigo ILIKE :q OR r.nombre ILIKE :q OR r.marca ILIKE :q)', {
-        q: `%${q.trim()}%`,
+    for (const [i, palabra] of (q?.trim().split(/\s+/).filter(Boolean) ?? []).entries()) {
+      qb.andWhere(`CONCAT_WS(' ', r.codigo, r.nombre, r.marca, r.marca_vehiculo, r.modelo_vehiculo) ILIKE :q${i}`, {
+        [`q${i}`]: `%${palabra}%`,
       });
     }
     return qb.getMany();

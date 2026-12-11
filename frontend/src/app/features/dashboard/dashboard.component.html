@@ -187,7 +187,7 @@
             @for (s of d.serviciosFrecuentes; track s.descripcion) {
               <tr><td>{{ s.descripcion }}</td><td class="num">{{ s.veces }}</td><td class="num">{{ s.monto | number: '1.2-2' }}</td></tr>
             } @empty {
-              <tr><td colspan="3" class="vacio">Sin mano de obra en el período.</td></tr>
+              <tr><td colspan="3" class="vacio">Sin servicios en el período.</td></tr>
             }
           </tbody>
         </table>

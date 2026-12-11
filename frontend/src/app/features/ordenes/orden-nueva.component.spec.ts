@@ -29,7 +29,7 @@ describe('Pantalla de recepción', () => {
   });
 
   it('abre vehículo nuevo y muestra la validación sin cerrar la ventana', async () => {
-    boton('Vehículo nuevo').click(); await render();
+    await fixture.componentInstance.cambiarANuevo(); await render();
     expect(html().querySelector('[role="dialog"]')).not.toBeNull();
     boton('Listo').click(); await render();
     expect(html().textContent).toContain('Complete placa, marca y modelo');
@@ -38,7 +38,7 @@ describe('Pantalla de recepción', () => {
   });
 
   it('valida teléfono del cliente y conserva los datos al corregirlo', async () => {
-    boton('Vehículo nuevo').click(); await render();
+    await fixture.componentInstance.cambiarANuevo(); await render();
     await escribir('#placa', '1234ABC'); await escribir('#marca', 'Toyota'); await escribir('#modelo', 'Corolla');
     boton('Cliente nuevo').click(); await render();
     await escribir('#cnombre', 'Cliente de prueba'); await escribir('#ctel', 'abc');
@@ -52,13 +52,14 @@ describe('Pantalla de recepción', () => {
   });
 
   it('al cancelar el alta inicial vuelve a buscar vehículos registrados', async () => {
-    boton('Vehículo nuevo').click(); await render();
+    await fixture.componentInstance.cambiarANuevo(); await render();
     boton('Cancelar').click(); await render();
     expect(fixture.componentInstance.modo()).toBe('existente');
     expect(html().querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('impide guardar sin motivo o con costo estimado negativo', async () => {
+    fixture.componentInstance.form.controls.tipoAtencion.setValue('REVISION');
     fixture.componentInstance.vehiculo.set({ id: 'vehiculo', kilometraje: 1000 } as Vehiculo); await render();
     await fixture.componentInstance.guardar(); await render();
     expect(datos.crearOrden).not.toHaveBeenCalled();
@@ -66,6 +67,18 @@ describe('Pantalla de recepción', () => {
     await fixture.componentInstance.guardar(); await render();
     expect(datos.crearOrden).not.toHaveBeenCalled();
     expect(html().textContent).toContain('Revise');
+  });
+
+  it('empieza sin tipo de atención y no permite guardar hasta elegirlo', async () => {
+    const c = fixture.componentInstance;
+    c.vehiculo.set({ id: 'vehiculo', kilometraje: 1000 } as Vehiculo);
+    c.form.patchValue({ problemaReportado: 'Cambio de aceite', kilometrajeIngreso: 1000 });
+    expect(c.form.controls.tipoAtencion.value).toBe('');
+    await c.guardar(); await render();
+    expect(datos.crearOrden).not.toHaveBeenCalled();
+    expect(html().textContent).toContain('Seleccione el tipo de atención');
+    c.form.controls.tipoAtencion.setValue('DIRECTO');
+    expect(c.form.valid).toBeTrue();
   });
 
   it('pide confirmar un día ocupado antes de asignar la entrega', async () => {

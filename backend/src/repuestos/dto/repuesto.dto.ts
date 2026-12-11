@@ -36,6 +36,18 @@ export class CreateRepuestoDto {
   @MaxLength(60)
   marca?: string | null;
 
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  marcaVehiculo?: string | null;
+
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  modeloVehiculo?: string | null;
+
   @IsOptional()
   @IsIn(UNIDADES)
   unidad?: string;

@@ -6,6 +6,7 @@ import { ConexionService } from '../../core/conexion.service';
 import { DatosService } from '../../core/datos.service';
 import { ESTADOS_ABIERTOS, ESTADO_INFO } from '../../core/estados';
 import { OrdenTrabajo, ROL_LABEL, formatoNumero } from '../../core/models';
+import { PwaService } from '../../core/pwa.service';
 import { SyncService } from '../../core/sync.service';
 import { IconoComponent } from '../../layout/icono.component';
 
@@ -121,8 +122,21 @@ const aIso = (d: Date) =>
               <strong>Personal</strong>
               <small>Gestionar mecánicos</small>
             </a>
+            @if (!pwa.instalada()) {
+              <button type="button" class="card acceso acceso-btn" [disabled]="pwa.instalando()" (click)="instalarApp()">
+                <app-icono class="icono" nombre="descargar" />
+                <strong>{{ pwa.instalando() ? 'Instalando…' : 'Descargar app' }}</strong>
+                <small>{{ pwa.puedeInstalarDirecto() ? 'Instalar en este dispositivo' : 'Instalar PWA en el dispositivo' }}</small>
+              </button>
+            }
           }
         </div>
+        @if (auth.tieneRol('ADMIN') && avisoPwa()) {
+          <div class="alerta alerta-info pwa-aviso" role="status">
+            <span>{{ avisoPwa() }}</span>
+            <button type="button" class="cerrar-aviso" (click)="avisoPwa.set(null)" aria-label="Cerrar aviso">✕</button>
+          </div>
+        }
       }
     </div>
   `,
@@ -202,6 +216,32 @@ const aIso = (d: Date) =>
     small {
       color: var(--texto-suave);
     }
+    .acceso-btn {
+      text-align: left;
+      font: inherit;
+      border: none;
+      cursor: pointer;
+    }
+    .acceso-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .pwa-aviso {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cerrar-aviso {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
     .agenda { margin-bottom: 16px; }
     .agenda-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .agenda-cab h2 { margin: 0; }
@@ -226,8 +266,10 @@ export class InicioComponent {
   readonly auth = inject(AuthService);
   readonly conexion = inject(ConexionService);
   readonly sync = inject(SyncService);
+  readonly pwa = inject(PwaService);
   readonly rolLabel = ROL_LABEL;
   private readonly datos = inject(DatosService);
+  readonly avisoPwa = signal<string | null>(null);
 
   readonly estados = ESTADOS_ABIERTOS;
   readonly info = ESTADO_INFO;
@@ -280,6 +322,11 @@ export class InicioComponent {
 
   corta(fecha: string) {
     return new Date(fecha + 'T12:00:00').toLocaleDateString('es-BO', { day: 'numeric', month: 'short' });
+  }
+
+  async instalarApp() {
+    const res = await this.pwa.intentarInstalar();
+    this.avisoPwa.set(res.mensaje);
   }
 
 }

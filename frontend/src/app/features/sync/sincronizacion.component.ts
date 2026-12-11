@@ -64,7 +64,13 @@ import { IconoComponent } from '../../layout/icono.component';
               <span class="pendiente-sync">pendiente</span>
             </li>
           } @empty {
-            <li class="vacio">✔ Todo está sincronizado.</li>
+            <li class="vacio">
+              @if (conflictos().length) {
+                No hay operaciones pendientes de enviar. Revise los conflictos indicados arriba.
+              } @else {
+                ✔ Todo está sincronizado.
+              }
+            </li>
           }
         </ul>
       </section>

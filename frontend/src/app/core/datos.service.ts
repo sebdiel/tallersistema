@@ -32,6 +32,7 @@ import { SyncService } from './sync.service';
 type Operacion = Omit<OperacionPendiente, 'creadaEn' | 'usuarioId'>;
 
 export interface NuevaOrden {
+  tipoAtencion?: 'DIRECTO' | 'REVISION';
   /** Vehículo ya registrado... */
   vehiculoId?: string;
   /** ...o datos de uno nuevo (recepción rápida, funciona sin conexión). */
@@ -40,6 +41,7 @@ export interface NuevaOrden {
   problemaReportado: string;
   kilometrajeIngreso: number;
   observacionesRecepcion?: string | null;
+  fotosRecepcion?: string[];
   mecanicoId?: string | null;
   fechaEntregaEstimada?: string | null;
   costoEstimado?: number | null;
@@ -175,15 +177,13 @@ export class DatosService {
       () => this.repuestosApi.buscar(q, bajoStock),
       (lista) => db.repuestos.bulkPut(lista),
       async () => {
-        const texto = q.trim().toLowerCase();
+        const palabras = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
         return (await db.repuestos.orderBy('nombre').toArray()).filter(
           (r) =>
             r.activo &&
             (!bajoStock || r.stock <= r.stockMinimo) &&
-            (!texto ||
-              r.codigo.toLowerCase().includes(texto) ||
-              r.nombre.toLowerCase().includes(texto) ||
-              (r.marca ?? '').toLowerCase().includes(texto)),
+            palabras.every(palabra => [r.codigo, r.nombre, r.marca, r.marcaVehiculo, r.modeloVehiculo]
+              .filter(Boolean).join(' ').toLowerCase().includes(palabra)),
         );
       },
     );
@@ -319,6 +319,8 @@ export class DatosService {
       estado: 'RECIBIDO',
       problemaReportado: d.problemaReportado.trim(),
       observacionesRecepcion: d.observacionesRecepcion?.trim() || null,
+      tipoAtencion: d.tipoAtencion ?? 'REVISION',
+      fotosRecepcion: d.fotosRecepcion ?? [],
       diagnostico: null,
       kilometrajeIngreso: d.kilometrajeIngreso,
       sinRepuestos: false,
@@ -348,6 +350,8 @@ export class DatosService {
         problemaReportado: orden.problemaReportado,
         kilometrajeIngreso: d.kilometrajeIngreso,
         observacionesRecepcion: orden.observacionesRecepcion,
+        tipoAtencion: orden.tipoAtencion,
+        fotosRecepcion: orden.fotosRecepcion ?? [],
         mecanicoId: orden.mecanicoId,
         fechaIngreso: fecha,
         fechaEntregaEstimada: orden.fechaEntregaEstimada,
@@ -395,6 +399,7 @@ export class DatosService {
       this.entradaHistorial(orden.estado, destino, comentario ?? null, fecha),
     ];
     orden.estado = destino;
+    if (destino === 'EN_DIAGNOSTICO') orden.tipoAtencion = 'REVISION';
     if (destino === 'TERMINADO') orden.fechaTerminado = fecha;
     if (destino === 'EN_REPARACION') orden.fechaTerminado = null;
     // RN-29: se guarda el total que aceptó el cliente.
@@ -426,6 +431,7 @@ export class DatosService {
   async actualizarOrden(
     o: OrdenTrabajo,
     cambios: {
+      tipoAtencion?: 'DIRECTO' | 'REVISION';
       diagnostico?: string | null;
       sinRepuestos?: boolean;
       observacionesRecepcion?: string | null;
@@ -433,6 +439,9 @@ export class DatosService {
     },
   ) {
     this.verificarPermiso(o);
+    if (cambios.tipoAtencion !== undefined && !['RECIBIDO', 'EN_DIAGNOSTICO'].includes(o.estado)) {
+      throw new Error('El tipo de atención solo se cambia antes de iniciar el trabajo');
+    }
     if (!['RECIBIDO', ...ESTADOS_CON_REPUESTOS].includes(o.estado)) {
       throw new Error('La orden ya no se puede modificar');
     }
@@ -565,7 +574,7 @@ export class DatosService {
     this.verificarPermiso(o);
     this.verificarEstadoCostos(o);
     if (d.descripcion.trim().length < 3) throw new Error('Describa el trabajo realizado');
-    if (!(d.monto >= 0)) throw new Error('Indique el monto de la mano de obra');
+    if (!(d.monto >= 0)) throw new Error('Indique el precio del servicio');
 
     const linea: ManoObra = {
       id: uuid(),
@@ -591,7 +600,7 @@ export class DatosService {
             descripcion: linea.descripcion,
             monto: linea.monto,
           },
-          descripcion: `Mano de obra "${linea.descripcion}" en ${formatoNumero(o.numero)}`,
+          descripcion: `Servicio "${linea.descripcion}" en ${formatoNumero(o.numero)}`,
         },
       ],
       o.id,
@@ -740,7 +749,7 @@ export class DatosService {
     this.verificarPermiso(o);
     this.verificarEstadoCostos(o);
     if (d.descripcion.trim().length < 3) throw new Error('Describa el trabajo realizado');
-    if (!(d.monto >= 0)) throw new Error('Indique el monto de la mano de obra');
+    if (!(d.monto >= 0)) throw new Error('Indique el precio del servicio');
     if (linea.monto - d.monto > 0) this.verificarTotalCubrePagos(o, linea.monto - d.monto);
 
     const nueva: ManoObra = {
