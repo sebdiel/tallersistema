@@ -94,7 +94,11 @@ async function main() {
     const token = login.accessToken;
     const cliente = await api('/clientes', 'POST', { nombre: 'Cliente respaldado', telefono: '70000000' }, token);
     const vehiculo = await api('/vehiculos', 'POST', { clienteId: cliente.id, placa: '1234BKP', marca: 'Toyota', modelo: 'Backup', kilometraje: 1000 }, token);
-    const orden = await api('/ordenes', 'POST', { vehiculoId: vehiculo.id, kilometrajeIngreso: 1000, problemaReportado: 'Prueba de restauración', costoEstimado: 200 }, token);
+    const orden = await api('/ordenes', 'POST', { vehiculoId: vehiculo.id, kilometrajeIngreso: 1000, problemaReportado: 'Prueba de restauración', costoEstimado: 200, tipoAtencion: 'DIRECTO' }, token);
+    // Sin adelantos (RN-30): el pago se registra con la orden En trabajo y con cargos.
+    await api(`/ordenes/${orden.id}/mecanico`, 'PATCH', { mecanicoId: login.usuario.id }, token);
+    await api(`/ordenes/${orden.id}/estado`, 'POST', { estado: 'EN_REPARACION' }, token);
+    await api(`/ordenes/${orden.id}/mano-obra`, 'POST', { descripcion: 'Cambio de aceite', monto: 200 }, token);
     await api(`/ordenes/${orden.id}/pagos`, 'POST', { monto: 50, metodo: 'EFECTIVO' }, token);
     const conteo = db => compose(['exec', '-T', 'db', 'psql', '-U', 'taller', '-d', db, '-tAc',
       'SELECT json_build_object(\'clientes\',(SELECT count(*) FROM clientes),\'vehiculos\',(SELECT count(*) FROM vehiculos),\'ordenes\',(SELECT count(*) FROM ordenes_trabajo),\'pagos\',(SELECT sum(monto) FROM pagos),\'migraciones\',(SELECT count(*) FROM migrations))']);

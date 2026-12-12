@@ -76,10 +76,13 @@ function preparar(estado: EstadoOrden, extra: Partial<OrdenTrabajo> = {}) {
 const pago = (monto: number) => ({ monto, metodo: 'EFECTIVO' as never });
 
 describe('OrdenesService — reglas de costos', () => {
-  it('RN-30: en Recibido acepta un adelanto aunque todavía no haya precio', async () => {
-    const { service, tabla } = preparar(EstadoOrden.RECIBIDO);
-    await service.registrarPago(admin, 'o-1', pago(100));
-    expect(tabla(Pago)).toHaveLength(1);
+  it('RN-30: no acepta adelantos en Recibido ni en Diagnóstico', async () => {
+    for (const estado of [EstadoOrden.RECIBIDO, EstadoOrden.EN_DIAGNOSTICO]) {
+      const { service, tabla } = preparar(estado);
+      tabla(OrdenManoObra).push({ id: 'mo-1', ordenId: 'o-1', monto: 50 });
+      await expect(service.registrarPago(admin, 'o-1', pago(20))).rejects.toThrow(/adelantos/);
+      expect(tabla(Pago)).toHaveLength(0);
+    }
   });
 
   it('RN-17: en Reparación no acepta un pago mayor al saldo', async () => {

@@ -87,9 +87,10 @@ describe('Pantalla del detalle de la orden', () => {
     expect(fixture.componentInstance.enTrabajo()).toBeTrue();
   });
 
-  it('en Recibido muestra asignación y adelanto, sin formularios de trabajo', async () => {
+  it('en Recibido muestra asignación, sin adelanto ni formularios de trabajo', async () => {
     fixture.componentInstance.orden.set(orden('RECIBIDO')); await render();
-    expect(html().textContent).toContain('Adelanto del cliente');
+    expect(html().textContent).not.toContain('Adelanto del cliente');
+    expect(html().querySelector('#pm')).toBeNull();
     expect(html().querySelector('select.buscador')).not.toBeNull();
     expect(boton('Del inventario')).toBeUndefined();
     expect(html().querySelector('[role="dialog"]')).toBeNull();
@@ -162,13 +163,13 @@ describe('Pantalla del detalle de la orden', () => {
     expect(boton('Agregar', html().querySelector('[role="dialog"]')!).disabled).toBeFalse();
   });
 
-  it('permite elegir un repuesto del cliente sin mostrar precios de venta', async () => {
+  it('el repuesto externo solo lo trae el cliente, sin precios ni opción del taller', async () => {
     await abrir('Externo');
     const dialogo = html().querySelector('[role="dialog"]')!;
     expect(dialogo.querySelector('#exc')).not.toBeNull();
     expect(dialogo.querySelector('#expre')).toBeNull();
-    boton('Lo compra el taller', dialogo).click(); await render();
-    expect(html().querySelector('#expre')).not.toBeNull();
+    expect(boton('Lo compra el taller', dialogo)).toBeUndefined();
+    expect(fixture.componentInstance.ext.origen).toBe('CLIENTE');
   });
 
   it('reserva el descuento al administrador', async () => {

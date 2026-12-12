@@ -814,8 +814,12 @@ export class DatosService {
   ) {
     if (o.estado === 'CANCELADO') throw new Error('No se registran pagos en una orden cancelada');
     if (!(d.monto > 0)) throw new Error('El monto debe ser mayor a 0');
+    // RN-30: no se reciben adelantos; se cobra recién desde En trabajo.
+    if (ESTADOS_ADELANTO.includes(o.estado)) {
+      throw new Error('No se registran adelantos: el cobro se habilita desde En trabajo');
+    }
     const t = calcularTotales(o);
-    if (!ESTADOS_ADELANTO.includes(o.estado) && d.monto > t.saldo + 0.001) {
+    if (d.monto > t.saldo + 0.001) {
       throw new Error(
         t.saldo <= 0
           ? 'La orden no tiene saldo pendiente'

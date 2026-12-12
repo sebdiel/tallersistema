@@ -593,7 +593,7 @@ export class OrdenesService {
     return this.obtener(user, id);
   }
 
-  /** HU-21 / RN-17: registrar un pago (total, parcial o adelanto) sin exceder el saldo. */
+  /** HU-21 / RN-17: registrar un pago (total o parcial) sin exceder el saldo. */
   async registrarPago(user: UsuarioActual, id: string, dto: RegistrarPagoDto) {
     await this.dataSource.transaction(async (m) => {
       const orden = await this.bloquear(m, user, id);
@@ -603,8 +603,12 @@ export class OrdenesService {
       if (dto.id && (await m.exists(Pago, { where: { id: dto.id } }))) {
         throw new ConflictException('El pago ya fue registrado');
       }
+      // RN-30: no se reciben adelantos; se cobra recién desde En trabajo.
+      if (ESTADOS_ADELANTO.includes(orden.estado)) {
+        throw new BadRequestException('No se registran adelantos: el cobro se habilita desde En trabajo');
+      }
       const t = await this.totalesDe(m, orden);
-      if (!ESTADOS_ADELANTO.includes(orden.estado) && dto.monto > t.saldo + 0.001) {
+      if (dto.monto > t.saldo + 0.001) {
         throw new BadRequestException(
           t.saldo <= 0
             ? 'La orden no tiene saldo pendiente'

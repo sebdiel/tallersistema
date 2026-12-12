@@ -14,7 +14,7 @@ Estado revisado el **25/11/2026**. «TallerPro» es el nombre anterior; algunos 
 - Inventario con movimientos y descuento de stock; repuestos externos aportados por el cliente o del taller fuera del inventario.
 - Mano de obra desde catálogo o trabajo libre, costos separados y edición de precios con motivo después del presupuesto.
 - Presupuestos y comprobantes imprimibles; el comprobante no es factura fiscal del SIN.
-- Adelantos, pagos parciales, descuentos del administrador y entrega a crédito con comentario.
+- Pagos parciales desde En trabajo, descuentos del administrador y entrega a crédito con comentario.
 - Notificaciones con contador y enlace de WhatsApp en Terminado: el operador revisa y envía el mensaje.
 - Indicadores para el administrador, gestión de talleres y suscripciones para el SuperAdmin.
 - PWA con Service Worker, IndexedDB/Dexie y cola de sincronización, temas claro e industrial.
@@ -77,7 +77,7 @@ El identificador interno de En trabajo sigue siendo
 
 | Estado | Trabajo principal |
 |---|---|
-| RECIBIDO | Revisar recepción, asignar mecánico y registrar adelanto si corresponde. |
+| RECIBIDO | Revisar recepción y asignar mecánico. |
 | EN_DIAGNOSTICO | Documentar la falla y armar el presupuesto con repuestos y mano de obra. |
 | EN_REPARACION | Ejecutar el trabajo y corregir cargos con motivo si existe presupuesto guardado. |
 | TERMINADO | Avisar al cliente, cobrar el saldo y preparar la entrega. |
@@ -93,7 +93,7 @@ El presupuesto guardado conserva el monto al iniciar Reparación y permite compa
 - Externo del cliente: se registra con precio cero; la instalación se cobra como mano de obra.
 - Externo del taller: se cobra sin descontar inventario y puede registrar costo de compra.
 - Total = repuestos del inventario + repuestos externos cobrables + mano de obra − descuento.
-- En Recibido y Diagnóstico se permiten adelantos aunque no haya cargos suficientes todavía. Desde Reparación el pago no puede superar el saldo.
+- No se reciben adelantos: en Recibido y Diagnóstico no se registran pagos. Desde En trabajo el pago no puede superar el saldo.
 - No se permite terminar o entregar con sobrepago. La entrega con deuda requiere administrador y comentario.
 
 ## Suscripciones
@@ -134,7 +134,7 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | HU-18 | Registrar mano de obra, libre o desde un **catálogo de servicios con precio estándar** | ✅ |
 | HU-19 | Cálculo automático del costo total (repuestos + mano de obra − descuento) | ✅ |
 | HU-20 | Comprobante / presupuesto imprimible o en PDF ("No válido como factura") | ✅ |
-| HU-21 | Registrar pagos totales, parciales o adelantos (efectivo, QR, transferencia, tarjeta) | ✅ (también sin conexión) |
+| HU-21 | Registrar pagos totales o parciales (efectivo, QR, transferencia, tarjeta) | ✅ (también sin conexión) |
 | HU-22 | Dashboard: ingresos, OT entregadas, ticket promedio, tiempo de reparación, cumplimiento, reaperturas, margen | ✅ |
 | HU-23 | KPIs de inventario: repuestos más vendidos, cobertura en días, valor del inventario, repuestos sin salida | ✅ |
 | HU-24 | Filtro por período (7 días, 30 días, mes, mes anterior, año o rango libre) con comparación contra el período anterior | ✅ |
@@ -164,7 +164,7 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | RN-14 | Cancelar una OT (con motivo) devuelve los repuestos al inventario | `ordenes.service.ts` |
 | RN-15 | El total se calcula siempre igual en servidor y dispositivo; los precios se congelan al registrar cada línea | `ordenes/costos.ts` (y su copia en `frontend/core/costos.ts`) |
 | RN-16 | Solo el administrador aplica descuentos, y nunca mayores al subtotal | `ordenes.service.ts → aplicarDescuento` |
-| RN-17 | Los pagos respetan el saldo, excepto adelantos en Recibido/Diagnóstico; descuentos y bajas de cargos respetan lo ya cobrado | `ordenes.service.ts` |
+| RN-17 | Los pagos respetan el saldo; descuentos y bajas de cargos respetan lo ya cobrado | `ordenes.service.ts` |
 | RN-18 | No se entrega con saldo pendiente, salvo **entrega a crédito** autorizada por el administrador con comentario | `maquina-estados.ts` |
 | RN-19 | No se cancela una OT con pagos vigentes; los pagos no se borran, se **anulan con motivo** | `maquina-estados.ts`, `anularPago` |
 | RN-20 | Mano de obra, descuento y cobros se editan mientras la OT está abierta; tras entregar, los costos quedan cerrados | `ordenes.service.ts → verificarEstadoCostos` |
@@ -177,7 +177,7 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | RN-27 | Costo estimado opcional y no negativo | DTO y recepción |
 | RN-28 | Repuesto externo no afecta stock; si lo aporta el cliente, precio cero | Entidad y servicio de órdenes |
 | RN-29 | Presupuesto guardado y motivo al editar precios posteriormente | Servicio, datos locales y detalle |
-| RN-30 | Adelantos en etapas iniciales; no terminar ni entregar con sobrepago | Pagos y máquina de estados |
+| RN-30 | Sin adelantos: no se cobra en Recibido ni Diagnóstico; no terminar ni entregar con sobrepago | Pagos y máquina de estados |
 
 La asignación de mecánico está en el detalle de la orden. La aprobación por medio y el retroceso de En trabajo a Diagnóstico no están implementados.
 
@@ -198,7 +198,7 @@ credenciales ni los datos del taller. La primera ejecución puede descargar la i
 `postgres:16-alpine`.
 
 La suite HTTP comprueba autenticación, recepción de cliente y vehículo, rechazo de
-órdenes duplicadas, adelantos, asignación, diagnóstico obligatorio, descuento de
+órdenes duplicadas, rechazo de adelantos, asignación, diagnóstico obligatorio, descuento de
 stock, repuestos externos, mano de obra, presupuesto conservado, motivo obligatorio
 al editar precios, rechazo de sobrepagos, cobro y cierre de la orden.
 Verificación del 25/11/2026: **34 pruebas unitarias y 8 pruebas de integración aprobadas**.
@@ -271,7 +271,7 @@ node deploy/test-produccion.cjs
 Construye el stack de producción en un proyecto Docker temporal con puertos locales,
 comprueba HTTPS, redirección, caché, cabeceras y las 6 migraciones, y verifica un
 respaldo automático restaurándolo en otra base. Confirmado el 25/11/2026 con datos
-de prueba y un adelanto de Bs 50. No toca `.env.prod` ni los datos del taller y no
+de prueba y un pago de Bs 50 (en ese momento como adelanto; desde el 12/12/2026 la prueba registra el pago con la orden En trabajo). No toca `.env.prod` ni los datos del taller y no
 equivale a verificar un VPS publicado. Más detalles en [DEPLOY.md](DEPLOY.md).
 
 ## Pendientes antes de una entrega final

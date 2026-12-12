@@ -740,3 +740,49 @@
     margin-left: 240px;
   }
 }
+
+/* ---------- Barra superior dinámica (estilo Facebook) ----------
+   La barra acompaña al scroll píxel a píxel: al bajar se va escondiendo
+   gradualmente y al subir vuelve a aparecer en la misma medida.
+   --desplazamiento lo calcula el componente (0 = visible, --alto-barra = oculta). */
+:host {
+  --alto-barra: 120px;
+  --desplazamiento: 0px;
+  /* Evita que el navegador corrija el scroll solo cuando Inicio recarga sus datos. */
+  overflow-anchor: none;
+}
+
+.barra {
+  top: calc(-1 * var(--desplazamiento));
+}
+
+/* Escritorio: el logo y el menú lateral quedan estáticos; solo se esconde
+   el resto de la barra (nombre del taller, estado y rol). */
+@media (min-width: 900px) {
+  .menu {
+    top: var(--alto-barra);
+  }
+
+  /* Sin línea divisoria bajo la barra superior. */
+  .barra {
+    border-bottom: none;
+  }
+
+  /* El logo queda fijo en la ventana (no depende del scroll, no tiembla);
+     .marca conserva su ancho para que el resto de la barra no se mueva. */
+  .marca {
+    align-self: stretch;
+    width: var(--ancho-logo, 0px);
+    flex-shrink: 0;
+  }
+
+  .logo-caja {
+    position: fixed;
+    z-index: 11;
+    top: 0;
+    left: 0;
+    height: var(--alto-barra);
+    padding-left: 32px;
+    background: var(--fondo);
+  }
+}

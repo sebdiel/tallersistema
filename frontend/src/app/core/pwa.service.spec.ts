@@ -34,12 +34,24 @@ describe('Instalación PWA para el administrador', () => {
     expect(servicio.puedeInstalarDirecto()).toBeFalse();
   });
 
-  it('devuelve instrucciones manuales si el navegador no entregó evento nativo', async () => {
+  it('devuelve instrucciones si el navegador no entregó evento nativo', async () => {
     TestBed.configureTestingModule({});
     const servicio = TestBed.inject(PwaService);
     const res = await servicio.intentarInstalar();
     expect(res.instalada).toBeFalse();
-    expect(res.mensaje).toContain('Instalar');
+    // Las pruebas corren en modo desarrollo: explica por qué no se puede instalar.
+    expect(res.mensaje).toContain('modo desarrollo');
+  });
+
+  it('fuera de desarrollo y con HTTPS guía por el menú del navegador', () => {
+    TestBed.configureTestingModule({});
+    const servicio = TestBed.inject(PwaService);
+    Object.assign(servicio, { modoDesarrollo: false, conexionSegura: true, esIos: false });
+    expect(servicio.guiaInstalacion()).toContain('Instalar aplicación');
+    Object.assign(servicio, { conexionSegura: false });
+    expect(servicio.guiaInstalacion()).toContain('HTTPS');
+    Object.assign(servicio, { conexionSegura: true, esIos: true });
+    expect(servicio.guiaInstalacion()).toContain('Agregar a pantalla de inicio');
   });
 
   it('muestra la descarga de la PWA en Inicio solo al ADMIN', async () => {

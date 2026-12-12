@@ -70,12 +70,12 @@ describe('Flujo real de órdenes con PostgreSQL aislado', () => {
     expect(r.body.estado).toBe('RECIBIDO');
   });
 
-  it('rechaza otra orden abierta del mismo vehículo y acepta un adelanto', async () => {
+  it('rechaza otra orden abierta del mismo vehículo y no acepta adelantos', async () => {
     await api().post('/api/ordenes').set('Authorization', auth())
       .send({ vehiculoId, kilometrajeIngreso: 1000, problemaReportado: 'Orden duplicada' }).expect(409);
     const r = await api().post(`/api/ordenes/${ordenId}/pagos`).set('Authorization', auth())
-      .send({ monto: 50, metodo: 'EFECTIVO' }).expect(201);
-    expect(r.body.totales.pagado).toBe(50);
+      .send({ monto: 50, metodo: 'EFECTIVO' }).expect(400);
+    expect(r.body.message).toMatch(/adelantos/);
   });
 
   it('exige asignación y diagnóstico antes de reparar', async () => {
@@ -115,9 +115,9 @@ describe('Flujo real de órdenes con PostgreSQL aislado', () => {
   it('termina, cobra el saldo y entrega la orden cerrada', async () => {
     await estado('TERMINADO').expect(201);
     await api().post(`/api/ordenes/${ordenId}/pagos`).set('Authorization', auth())
-      .send({ monto: 241, metodo: 'EFECTIVO' }).expect(400);
+      .send({ monto: 291, metodo: 'EFECTIVO' }).expect(400);
     const r = await api().post(`/api/ordenes/${ordenId}/pagos`).set('Authorization', auth())
-      .send({ monto: 240, metodo: 'EFECTIVO' }).expect(201);
+      .send({ monto: 290, metodo: 'EFECTIVO' }).expect(201);
     expect(r.body.totales.saldo).toBe(0);
     const entregada = await estado('ENTREGADO').expect(201);
     expect(entregada.body.fechaEntrega).toBeTruthy();

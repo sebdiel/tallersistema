@@ -42,7 +42,7 @@ export const ACCION_ESTADO: Record<EstadoOrden, string> = {
   CANCELADO: 'Cancelar orden',
 };
 
-/** RN-30: antes de aprobar el presupuesto se aceptan adelantos sin tope (todavía no hay precio). */
+/** RN-30: etapas sin cobro (no se reciben adelantos); el pago se habilita desde En trabajo. */
 export const ESTADOS_ADELANTO: EstadoOrden[] = ['RECIBIDO', 'EN_DIAGNOSTICO'];
 
 export function validarTransicion(
@@ -61,7 +61,7 @@ export function validarTransicion(
   if (!TRANSICIONES[orden.estado].includes(destino) && !saltoDirecto) {
     return `No se puede pasar de ${orden.estado} a ${destino}`;
   }
-  // RN-30: un adelanto puede superar el total mientras se arma el presupuesto, pero no se cierra así.
+  // RN-30: órdenes antiguas con adelanto mayor al total no se cierran con sobrepago.
   if ((destino === 'TERMINADO' || destino === 'ENTREGADO') && (orden.saldo ?? 0) < -0.001) {
     return `El cliente pagó Bs ${(-(orden.saldo ?? 0)).toFixed(2)} de más. Anule el adelanto y registre el monto correcto`;
   }

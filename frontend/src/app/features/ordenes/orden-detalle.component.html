@@ -442,6 +442,7 @@
 
     <!-- HU-19 / HU-21: costos y pagos -->
     @if (totales(); as t) {
+      @if (o.estado !== 'RECIBIDO' || o.pagos?.length) {
       <section class="card">
         <h2>{{ o.estado === 'RECIBIDO' ? 'Adelanto del cliente' : presupuestando() ? 'Presupuesto' : 'Costo y pagos' }}</h2>
         @if (o.estado === 'RECIBIDO') {
@@ -555,7 +556,8 @@
           </div>
         }
 
-        @if ((t.saldo > 0 || o.estado === 'RECIBIDO') && o.estado !== 'CANCELADO' && !presupuestando()) {
+        <!-- Sin adelantos: el cobro se registra recién desde En trabajo. -->
+        @if (t.saldo > 0 && o.estado !== 'CANCELADO' && o.estado !== 'RECIBIDO' && o.estado !== 'EN_DIAGNOSTICO') {
           <div class="grid-2" style="margin-top: 16px">
             <div class="campo">
               <label for="pm">Registrar pago (Bs)</label>
@@ -584,6 +586,7 @@
           </div>
         }
       </section>
+      }
     }
 
     <!-- Historial de estados -->
@@ -681,10 +684,6 @@
             @if (error()) {
               <div class="alerta alerta-error">{{ error() }}</div>
             }
-        <div class="filtros" style="margin-top: 12px">
-          <button type="button" [class.activo]="ext.origen === 'CLIENTE'" (click)="ext.origen = 'CLIENTE'">Lo trae el cliente</button>
-          <button type="button" [class.activo]="ext.origen === 'TALLER'" (click)="ext.origen = 'TALLER'">Lo compra el taller</button>
-        </div>
         <div class="grid-2">
           <div class="campo">
             <label for="exd">Repuesto</label>
@@ -694,18 +693,8 @@
             <label for="exc">Cantidad</label>
             <input id="exc" type="number" min="0.01" step="1" inputmode="decimal" [(ngModel)]="ext.cantidad" />
           </div>
-          @if (ext.origen === 'TALLER') {
-            <div class="campo">
-              <label for="excos">Lo que pagó el taller (Bs c/u)</label>
-              <input id="excos" type="number" min="0" step="0.5" inputmode="decimal" [(ngModel)]="ext.costo" placeholder="Opcional" />
-            </div>
-            <div class="campo">
-              <label for="expre">Se cobra al cliente (Bs c/u)</label>
-              <input id="expre" type="number" min="0" step="0.5" inputmode="decimal" [(ngModel)]="ext.precio" />
-            </div>
-          }
           <div class="campo" style="justify-content: flex-end">
-            <button class="btn" [disabled]="procesando() || !ext.descripcion || (ext.origen === 'TALLER' && ext.precio == null)" (click)="agregarExterno()">
+            <button class="btn" [disabled]="procesando() || !ext.descripcion" (click)="agregarExterno()">
               Agregar repuesto externo
             </button>
           </div>
