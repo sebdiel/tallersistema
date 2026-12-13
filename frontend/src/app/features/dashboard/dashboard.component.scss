@@ -160,3 +160,38 @@ summary {
   color: var(--texto);
   font-size: 0.9rem;
 }
+
+/* Celular: tarjetas de indicadores compactas, 2 por fila. */
+@media (max-width: 640px) {
+  .kpis {
+    gap: 8px;
+  }
+  .kpis .kpi {
+    padding: 12px;
+    gap: 2px;
+  }
+  .kpis .kpi-titulo {
+    font-size: 0.66rem;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+  }
+  .kpis .kpi-valor {
+    font-size: 1.15rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .kpis .kpi-delta {
+    font-size: 0.68rem;
+  }
+  /* "Sin datos del período anterior" no aporta en pantalla chica. */
+  .kpis .kpi-delta.neutro {
+    display: none;
+  }
+  .kpis .kpi-ayuda {
+    font-size: 0.68rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

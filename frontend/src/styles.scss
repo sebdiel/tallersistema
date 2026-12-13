@@ -302,7 +302,8 @@ a.item:hover {
 
 .datos {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  /* minmax(0, 1fr): el valor se ajusta al ancho en vez de empujar la tarjeta. */
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 16px;
   margin: 0;
 }
@@ -315,6 +316,8 @@ a.item:hover {
 .datos dd {
   margin: 0;
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Iteración 2: estados de la orden de trabajo ---------- */
@@ -732,4 +735,116 @@ body {
 
 [data-tema='industrial'] .logo-oscuro {
   display: block !important;
+}
+
+/* ---------- Celular: nada se sale de la pantalla ---------- */
+@media (max-width: 640px) {
+  .card {
+    min-width: 0;
+  }
+  /* Las tablas anchas se deslizan de lado dentro de su tarjeta. */
+  .card .tabla {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* =====================================================================
+   Celular (640 px o menos): todo más compacto y ordenado.
+   La versión de computadora no cambia.
+   ===================================================================== */
+@media (max-width: 640px) {
+  .pagina {
+    padding: 12px;
+  }
+  h1 {
+    font-size: 1.2rem;
+  }
+  h2 {
+    font-size: 0.95rem;
+    margin-bottom: 0.6rem;
+  }
+  .encabezado {
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .card {
+    padding: 12px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+  }
+  .item {
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+  }
+  .item-titulo {
+    font-size: 0.92rem;
+  }
+  .item-sub {
+    font-size: 0.78rem;
+  }
+  .btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 0.9rem;
+    border-radius: 12px;
+  }
+  /* 16 px evita que el iPhone acerque la pantalla al escribir. */
+  .campo input,
+  .campo select,
+  .campo textarea,
+  .buscador {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .campo label {
+    font-size: 0.75rem;
+  }
+  .grid-2 {
+    gap: 8px;
+  }
+  .estado-ot {
+    font-size: 0.68rem;
+  }
+  .placa {
+    font-size: 0.8rem;
+  }
+}
+
+/* Celular: listas y encabezados con el mismo estilo compacto que Órdenes e Inventario. */
+@media (max-width: 640px) {
+  .encabezado {
+    flex-wrap: nowrap;
+  }
+  .encabezado h1 {
+    font-size: 1.1rem;
+  }
+  .encabezado .btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+  .buscador {
+    min-height: 38px;
+  }
+  .lista .item {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+  }
+  .lista .item-titulo {
+    font-size: 0.88rem;
+    line-height: 1.25;
+  }
+  .lista .item-sub {
+    font-size: 0.74rem;
+  }
+  .lista .placa {
+    font-size: 0.72rem;
+    padding: 1px 6px;
+  }
 }

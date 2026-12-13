@@ -25,7 +25,10 @@ export class SeedService implements OnApplicationBootstrap {
   async onApplicationBootstrap() {
     if ((await this.usuarios.count()) > 0) return;
 
-    const superEmail = this.config.get('SEED_SUPERADMIN_EMAIL', 'superadmin@taller.bo');
+    const superEmail = this.config.get(
+      'SEED_SUPERADMIN_EMAIL',
+      'superadmin@taller.bo',
+    );
     await this.usuarios.save(
       this.usuarios.create({
         nombre: 'Super Administrador',

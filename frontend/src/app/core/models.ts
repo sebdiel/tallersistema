@@ -147,6 +147,22 @@ export type EstadoOrden =
 
 export const UNIDADES = ['UNIDAD', 'LITRO', 'JUEGO', 'KIT', 'METRO', 'KILO'];
 
+/** Categorías del inventario (mismas que el servidor). */
+export const CATEGORIAS: { valor: string; texto: string }[] = [
+  { valor: 'FRENOS', texto: 'Frenos' },
+  { valor: 'FILTROS', texto: 'Filtros' },
+  { valor: 'LUBRICANTES', texto: 'Aceites y lubricantes' },
+  { valor: 'MOTOR', texto: 'Motor' },
+  { valor: 'ENCENDIDO', texto: 'Encendido' },
+  { valor: 'SUSPENSION', texto: 'Suspensión y dirección' },
+  { valor: 'TRANSMISION', texto: 'Transmisión' },
+  { valor: 'ELECTRICO', texto: 'Sistema eléctrico' },
+  { valor: 'REFRIGERACION', texto: 'Refrigeración' },
+  { valor: 'CARROCERIA', texto: 'Carrocería' },
+  { valor: 'OTROS', texto: 'Otros' },
+];
+export const CATEGORIA_TEXTO: Record<string, string> = Object.fromEntries(CATEGORIAS.map((c) => [c.valor, c.texto]));
+
 export interface Repuesto {
   id: string;
   codigo: string;
@@ -154,6 +170,7 @@ export interface Repuesto {
   marca: string | null;
   marcaVehiculo?: string | null;
   modeloVehiculo?: string | null;
+  categoria?: string;
   unidad: string;
   stock: number;
   stockMinimo: number;
@@ -179,6 +196,7 @@ export interface OrdenRepuesto {
   repuestoId: string;
   cantidad: number;
   precioUnitario: number;
+  motivoCambio?: string | null;
   repuesto?: Repuesto;
 }
 
@@ -240,7 +258,14 @@ export interface OrdenTrabajo {
 
 export interface Alerta {
   id: string;
-  tipo: 'STOCK_BAJO' | 'ORDEN_TERMINADA' | 'SUSCRIPCION';
+  tipo:
+    | 'STOCK_BAJO'
+    | 'ORDEN_TERMINADA'
+    | 'SUSCRIPCION'
+    | 'ENTREGA_ATRASADA'
+    | 'ENTREGA_MANANA'
+    | 'ORDEN_ESTANCADA'
+    | 'COBRO_PENDIENTE';
   mensaje: string;
   referenciaId: string;
   createdAt: string;
@@ -351,6 +376,8 @@ export interface ResumenPeriodo {
   horasEnTaller: number | null;
   tasaReapertura: number;
   cumplimiento: number;
+  puntualidad: number | null;
+  entregasConFecha: number;
 }
 
 export interface Dashboard {
@@ -375,6 +402,15 @@ export interface Dashboard {
   mecanicos: { id: string; nombre: string; terminadas: number; horasPromedio: number | null; manoObra: number }[];
   marcas: { marca: string; ordenes: number }[];
   inventario: { valor: number; total: number; bajoMinimo: number; sinMovimiento: number };
+  inventarioPorCategoria: {
+    categoria: string;
+    productos: number;
+    unidades: number;
+    valor: number;
+    bajoMinimo: number;
+    vendido: number;
+  }[];
+  tiposAtencion: { tipo: 'DIRECTO' | 'REVISION'; ordenes: number; horasPromedio: number | null }[];
   cuentasPorCobrar: {
     monto: number;
     ordenes: number;

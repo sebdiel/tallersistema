@@ -1,4 +1,12 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
 import { numeric } from '../common/utils/numeric.transformer';
 import { Usuario } from '../usuarios/usuario.entity';
 import { OrdenTrabajo } from './orden.entity';
@@ -52,7 +60,12 @@ export class Pago {
   @Column({ default: false })
   anulado: boolean;
 
-  @Column({ name: 'motivo_anulacion', type: 'varchar', length: 200, nullable: true })
+  @Column({
+    name: 'motivo_anulacion',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
   motivoAnulacion: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

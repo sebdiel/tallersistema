@@ -1,12 +1,13 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { irAFragmento } from '../../core/whatsapp';
 import { firstValueFrom } from 'rxjs';
 import { RepuestosApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
-import { MovimientoInventario, Repuesto } from '../../core/models';
+import { CATEGORIA_TEXTO, MovimientoInventario, Repuesto } from '../../core/models';
 
 const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
   ENTRADA: 'Entrada',
@@ -42,6 +43,8 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
           <dl class="datos">
             <dt>Marca del repuesto</dt>
             <dd>{{ r.marca || 'Sin especificar' }}</dd>
+            <dt>Categoría</dt>
+            <dd>{{ categoriaTexto[r.categoria ?? 'OTROS'] ?? r.categoria }}</dd>
             <dt>Marca del vehículo</dt>
             <dd>{{ r.marcaVehiculo || 'Sin especificar' }}</dd>
             <dt>Modelo del vehículo</dt>
@@ -61,7 +64,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
 
         @if (auth.tieneRol('ADMIN')) {
           <div class="grid-2">
-            <section class="card">
+            <section class="card" id="entrada">
               <h2>Registrar entrada (compra)</h2>
               <div class="campo">
                 <label for="cant">Cantidad</label>
@@ -142,9 +145,11 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
 export class RepuestoDetalleComponent implements OnInit {
   private readonly api = inject(RepuestosApi);
   readonly auth = inject(AuthService);
+  private readonly ruta = inject(ActivatedRoute);
 
   readonly id = input.required<string>();
   readonly tipoTexto = TIPO_TEXTO;
+  readonly categoriaTexto: Partial<Record<string, string>> = CATEGORIA_TEXTO;
   readonly repuesto = signal<Repuesto | null>(null);
   readonly movimientos = signal<MovimientoInventario[]>([]);
   readonly error = signal<string | null>(null);
@@ -162,6 +167,8 @@ export class RepuestoDetalleComponent implements OnInit {
       const d = await firstValueFrom(this.api.detalle(this.id()));
       this.repuesto.set(d.repuesto);
       this.movimientos.set(d.movimientos);
+      // Enlace "Registrar entrada" desde Notificaciones.
+      irAFragmento(this.ruta.snapshot.fragment);
     } catch (err) {
       this.error.set(mensajeError(err));
     }

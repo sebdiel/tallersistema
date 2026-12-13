@@ -2,7 +2,8 @@ import { IconoComponent } from '../../layout/icono.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { enlaceWhatsAppListo, irAFragmento } from '../../core/whatsapp';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { DatosService } from '../../core/datos.service';
@@ -130,11 +131,13 @@ import {
     }
     .descuento {
       display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 6px;
       align-items: center;
     }
     .descuento input {
-      width: 90px;
+      width: 80px;
       min-height: 36px;
       padding: 4px 8px;
       border: 1px solid var(--borde);
@@ -161,26 +164,9 @@ export class OrdenDetalleComponent implements OnInit {
   readonly enlaceWhatsApp = computed(() => {
     const o = this.orden();
     if (!o || o.estado !== 'TERMINADO') return null;
-    const original = o.cliente?.telefono?.trim() ?? '';
-    let telefono = original.replace(/[\s().-]/g, '');
-    if (telefono.startsWith('00')) telefono = '+' + telefono.slice(2);
-    if (/^[67]\d{7}$/.test(telefono)) telefono = '591' + telefono;
-    else if (telefono.startsWith('+')) telefono = telefono.slice(1);
-    if (!/^[1-9]\d{7,14}$/.test(telefono)) return null;
-    const t = calcularTotales(o);
-    const bs = (n: number) => n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const vehiculo = [o.vehiculo?.marca, o.vehiculo?.modelo].filter(Boolean).join(' ') || 'vehículo';
-    const taller = this.auth.usuario()?.taller?.nombre ?? 'nuestro taller';
-    const mensaje = [
-      `Hola${o.cliente?.nombre ? ', ' + o.cliente.nombre : ''}. Su ${vehiculo}${o.vehiculo?.placa ? ' (placa ' + o.vehiculo.placa + ')' : ''} ya está listo en ${taller}.`,
-      `Orden: ${formatoNumero(o.numero)}.`,
-      `Total: Bs ${bs(t.total)}`,
-      `Pagado: Bs ${bs(t.pagado)}`,
-      `Saldo pendiente: Bs ${bs(Math.max(0, t.saldo))}`,
-      'Puede pasar a recogerlo. ¡Gracias por su confianza!',
-    ].join('\n');
-    return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+    return enlaceWhatsAppListo(o, this.auth.usuario()?.taller?.nombre);
   });
+  private readonly ruta = inject(ActivatedRoute);
   readonly personal = signal<Persona[]>([]);
   readonly repuestos = signal<Repuesto[]>([]);
   readonly servicios = signal<Servicio[]>([]);
@@ -212,7 +198,7 @@ export class OrdenDetalleComponent implements OnInit {
   pago = { monto: null as number | null, metodo: 'EFECTIVO' as MetodoPago, referencia: '' };
   readonly anulando = signal<Pago | null>(null);
   /** RN-29: línea de costo que se está corrigiendo. */
-  readonly editando = signal<{ tipo: 'ext' | 'mo'; id: string; delCliente: boolean } | null>(null);
+  readonly editando = signal<{ tipo: 'ext' | 'mo' | 'rep'; id: string; delCliente: boolean } | null>(null);
   ed = { descripcion: '', cantidad: 1, precio: 0, costo: null as number | null, motivo: '' };
   motivoAnulacion = '';
 
@@ -259,6 +245,8 @@ export class OrdenDetalleComponent implements OnInit {
   async ngOnInit() {
     try {
       this.mostrar(await this.datos.obtenerOrden(this.id()));
+      // Enlaces desde Notificaciones: #pagos, #entrega.
+      irAFragmento(this.ruta.snapshot.fragment);
       this.personal.set(await this.datos.personal());
       this.repuestos.set(await this.datos.buscarRepuestos());
       this.servicios.set(await this.datos.servicios());
@@ -417,6 +405,11 @@ export class OrdenDetalleComponent implements OnInit {
     this.ed = { descripcion: l.descripcion, cantidad: l.cantidad, precio: l.precioUnitario, costo: l.costoUnitario, motivo: '' };
   }
 
+  editarRepuesto(l: OrdenRepuesto) {
+    this.editando.set({ tipo: 'rep', id: l.id, delCliente: false });
+    this.ed = { descripcion: l.repuesto?.nombre ?? '', cantidad: l.cantidad, precio: l.precioUnitario, costo: null, motivo: '' };
+  }
+
   editarMano(l: ManoObra) {
     this.editando.set({ tipo: 'mo', id: l.id, delCliente: false });
     this.ed = { descripcion: l.descripcion, cantidad: 1, precio: l.monto, costo: null, motivo: '' };
@@ -425,11 +418,20 @@ export class OrdenDetalleComponent implements OnInit {
   async guardarEdicion() {
     const e = this.editando()!;
     const o = this.orden()!;
-    if (this.pideMotivo() && this.ed.motivo.trim().length < 3) {
+    // En repuestos del inventario el motivo es opcional.
+    if (e.tipo !== 'rep' && this.pideMotivo() && this.ed.motivo.trim().length < 3) {
       return this.error.set('Explique por qué cambia el precio (el cliente ya aprobó el presupuesto)');
     }
     const motivo = this.ed.motivo.trim() || null;
     await this.ejecutar(() => {
+      if (e.tipo === 'rep') {
+        const linea = o.repuestos!.find((l) => l.id === e.id)!;
+        return this.datos.editarRepuesto(o, linea, {
+          cantidad: Number(this.ed.cantidad),
+          precioUnitario: Number(this.ed.precio),
+          motivo,
+        });
+      }
       if (e.tipo === 'ext') {
         const linea = o.externos!.find((l) => l.id === e.id)!;
         return this.datos.editarRepuestoExterno(o, linea, {

@@ -25,12 +25,16 @@ class AdminInicialDto {
   @MaxLength(120)
   nombre: string;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail({}, { message: 'Correo del administrador inválido' })
   email: string;
 
   @IsString()
-  @MinLength(8, { message: 'La contraseña inicial debe tener al menos 8 caracteres' })
+  @MinLength(8, {
+    message: 'La contraseña inicial debe tener al menos 8 caracteres',
+  })
   password: string;
 }
 

@@ -15,11 +15,17 @@ import { CreateClienteDto, UpdateClienteDto } from './dto/cliente.dto';
 export class ClientesService {
   constructor(
     @InjectRepository(Cliente) private readonly repo: Repository<Cliente>,
-    @InjectRepository(Vehiculo) private readonly vehiculos: Repository<Vehiculo>,
+    @InjectRepository(Vehiculo)
+    private readonly vehiculos: Repository<Vehiculo>,
   ) {}
 
   /** HU-05: búsqueda por nombre, CI/NIT o teléfono. */
-  buscar(user: UsuarioActual, q?: string, incluirInactivos = false, limite = 50) {
+  buscar(
+    user: UsuarioActual,
+    q?: string,
+    incluirInactivos = false,
+    limite = 50,
+  ) {
     const qb = this.repo
       .createQueryBuilder('c')
       .loadRelationCountAndMap('c.totalVehiculos', 'c.vehiculos')

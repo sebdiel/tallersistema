@@ -67,7 +67,12 @@ export class OrdenTrabajo extends BaseEntity {
   @Column({ type: 'enum', enum: EstadoOrden, default: EstadoOrden.RECIBIDO })
   estado: EstadoOrden;
 
-  @Column({ name: 'tipo_atencion', type: 'varchar', length: 20, default: 'REVISION' })
+  @Column({
+    name: 'tipo_atencion',
+    type: 'varchar',
+    length: 20,
+    default: 'REVISION',
+  })
   tipoAtencion: 'DIRECTO' | 'REVISION';
 
   @Column({ name: 'problema_reportado', type: 'text' })
@@ -104,19 +109,40 @@ export class OrdenTrabajo extends BaseEntity {
   fechaEntregaEstimada: string | null;
 
   /** RN-27: costo aproximado que se le dijo al cliente al recibir el vehículo (Bs). */
-  @Column({ name: 'costo_estimado', type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numeric })
+  @Column({
+    name: 'costo_estimado',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: numeric,
+  })
   costoEstimado: number | null;
 
   /** RN-29: total del presupuesto que aceptó el cliente al iniciar la reparación (Bs). */
-  @Column({ name: 'presupuesto_aprobado', type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numeric })
+  @Column({
+    name: 'presupuesto_aprobado',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: numeric,
+  })
   presupuestoAprobado: number | null;
 
   /** RN-33: repuestos elegidos en la recepción; se cargan con un toque en el diagnóstico. */
   @Column({ name: 'repuestos_sugeridos', type: 'jsonb', nullable: true })
-  repuestosSugeridos: { repuestoId: string; nombre: string; cantidad: number }[] | null;
+  repuestosSugeridos:
+    { repuestoId: string; nombre: string; cantidad: number }[] | null;
 
   /** RN-16: descuento en Bs, solo lo aplica el administrador. */
-  @Column({ type: 'numeric', precision: 10, scale: 2, default: 0, transformer: numeric })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: numeric,
+  })
   descuento: number;
 
   @OneToMany(() => OrdenManoObra, (m) => m.orden)

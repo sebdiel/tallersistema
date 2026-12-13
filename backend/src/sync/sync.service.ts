@@ -25,6 +25,7 @@ import {
   DescuentoDto,
   EditarManoObraDto,
   EditarRepuestoExternoDto,
+  EditarRepuestoOrdenDto,
   RegistrarPagoDto,
   UpdateOrdenDto,
 } from '../ordenes/dto/orden.dto';
@@ -44,9 +45,11 @@ export class SyncService {
   private readonly logger = new Logger(SyncService.name);
 
   constructor(
-    @InjectRepository(SyncOperacion) private readonly registro: Repository<SyncOperacion>,
+    @InjectRepository(SyncOperacion)
+    private readonly registro: Repository<SyncOperacion>,
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
-    @InjectRepository(Servicio) private readonly servicios: Repository<Servicio>,
+    @InjectRepository(Servicio)
+    private readonly servicios: Repository<Servicio>,
     @InjectRepository(Taller) private readonly talleres: Repository<Taller>,
     private readonly clientes: ClientesService,
     private readonly vehiculos: VehiculosService,
@@ -64,9 +67,15 @@ export class SyncService {
     const resultados: ResultadoOperacion[] = [];
 
     for (const op of operaciones) {
-      const previa = await this.registro.findOne({ where: { id: op.id, tallerId } });
+      const previa = await this.registro.findOne({
+        where: { id: op.id, tallerId },
+      });
       if (previa) {
-        resultados.push({ id: op.id, ok: previa.ok, error: previa.error ?? undefined });
+        resultados.push({
+          id: op.id,
+          ok: previa.ok,
+          error: previa.error ?? undefined,
+        });
         continue;
       }
 
@@ -80,8 +89,16 @@ export class SyncService {
           await this.guardar(user, op, false, error);
           resultados.push({ id: op.id, ok: false, error });
         } else {
-          this.logger.error(`Fallo procesando operación ${op.tipo}`, err as Error);
-          resultados.push({ id: op.id, ok: false, error: 'Error del servidor', reintentar: true });
+          this.logger.error(
+            `Fallo procesando operación ${op.tipo}`,
+            err as Error,
+          );
+          resultados.push({
+            id: op.id,
+            ok: false,
+            error: 'Error del servidor',
+            reintentar: true,
+          });
           break;
         }
       }
@@ -94,7 +111,16 @@ export class SyncService {
    */
   async snapshot(user: UsuarioActual) {
     const tallerId = tallerDe(user);
-    const [clientes, vehiculos, repuestos, abiertas, recientes, personal, servicios, taller] = await Promise.all([
+    const [
+      clientes,
+      vehiculos,
+      repuestos,
+      abiertas,
+      recientes,
+      personal,
+      servicios,
+      taller,
+    ] = await Promise.all([
       this.clientes.buscar(user, undefined, false, 10_000),
       this.vehiculos.buscar(user, undefined, 10_000),
       this.repuestos.buscar(user),
@@ -105,10 +131,15 @@ export class SyncService {
         select: { id: true, nombre: true, rol: true },
         order: { nombre: 'ASC' },
       }),
-      this.servicios.find({ where: { tallerId, activo: true }, order: { nombre: 'ASC' } }),
+      this.servicios.find({
+        where: { tallerId, activo: true },
+        order: { nombre: 'ASC' },
+      }),
       this.talleres.findOneBy({ id: tallerId }),
     ]);
-    const ordenes = [...new Map([...recientes, ...abiertas].map((o) => [o.id, o])).values()];
+    const ordenes = [
+      ...new Map([...recientes, ...abiertas].map((o) => [o.id, o])).values(),
+    ];
     return {
       generadoEn: new Date(),
       clientes,
@@ -123,33 +154,75 @@ export class SyncService {
 
   private async ejecutar(user: UsuarioActual, op: OperacionDto) {
     const ref = () => {
-      if (!op.ref) throw new BadRequestException('Falta la orden de referencia');
+      if (!op.ref)
+        throw new BadRequestException('Falta la orden de referencia');
       return op.ref;
     };
 
     switch (op.tipo) {
       case 'cliente.crear':
-        return this.clientes.crear(user, await validar(CreateClienteDto, op.datos));
+        return this.clientes.crear(
+          user,
+          await validar(CreateClienteDto, op.datos),
+        );
       case 'vehiculo.crear':
-        return this.vehiculos.crear(user, await validar(CreateVehiculoDto, op.datos));
+        return this.vehiculos.crear(
+          user,
+          await validar(CreateVehiculoDto, op.datos),
+        );
       case 'orden.crear':
-        return this.ordenes.crear(user, await validar(CreateOrdenDto, op.datos));
+        return this.ordenes.crear(
+          user,
+          await validar(CreateOrdenDto, op.datos),
+        );
       case 'orden.actualizar':
-        return this.ordenes.actualizar(user, ref(), await validar(UpdateOrdenDto, op.datos));
+        return this.ordenes.actualizar(
+          user,
+          ref(),
+          await validar(UpdateOrdenDto, op.datos),
+        );
       case 'orden.mecanico':
-        return this.ordenes.asignarMecanico(user, ref(), await validar(AsignarMecanicoDto, op.datos));
+        return this.ordenes.asignarMecanico(
+          user,
+          ref(),
+          await validar(AsignarMecanicoDto, op.datos),
+        );
       case 'orden.estado':
-        return this.ordenes.cambiarEstado(user, ref(), await validar(CambiarEstadoDto, op.datos));
+        return this.ordenes.cambiarEstado(
+          user,
+          ref(),
+          await validar(CambiarEstadoDto, op.datos),
+        );
       case 'orden.repuesto.agregar':
-        return this.ordenes.agregarRepuesto(user, ref(), await validar(AgregarRepuestoDto, op.datos));
+        return this.ordenes.agregarRepuesto(
+          user,
+          ref(),
+          await validar(AgregarRepuestoDto, op.datos),
+        );
       case 'orden.manoobra.agregar':
-        return this.ordenes.agregarManoObra(user, ref(), await validar(AgregarManoObraDto, op.datos));
+        return this.ordenes.agregarManoObra(
+          user,
+          ref(),
+          await validar(AgregarManoObraDto, op.datos),
+        );
       case 'orden.manoobra.quitar':
-        return this.ordenes.quitarManoObra(user, ref(), this.idDe(op, 'lineaId'));
+        return this.ordenes.quitarManoObra(
+          user,
+          ref(),
+          this.idDe(op, 'lineaId'),
+        );
       case 'orden.externo.agregar':
-        return this.ordenes.agregarRepuestoExterno(user, ref(), await validar(AgregarRepuestoExternoDto, op.datos));
+        return this.ordenes.agregarRepuestoExterno(
+          user,
+          ref(),
+          await validar(AgregarRepuestoExternoDto, op.datos),
+        );
       case 'orden.externo.quitar':
-        return this.ordenes.quitarRepuestoExterno(user, ref(), this.idDe(op, 'lineaId'));
+        return this.ordenes.quitarRepuestoExterno(
+          user,
+          ref(),
+          this.idDe(op, 'lineaId'),
+        );
       case 'orden.externo.editar': {
         const { lineaId, ...resto } = op.datos;
         return this.ordenes.editarRepuestoExterno(
@@ -159,15 +232,37 @@ export class SyncService {
           await validar(EditarRepuestoExternoDto, resto),
         );
       }
+      case 'orden.repuesto.editar': {
+        const { lineaId, ...resto } = op.datos;
+        return this.ordenes.editarRepuesto(
+          user,
+          ref(),
+          this.idDe(op, 'lineaId'),
+          await validar(EditarRepuestoOrdenDto, resto),
+        );
+      }
       case 'orden.manoobra.editar': {
         const { lineaId, ...resto } = op.datos;
-        return this.ordenes.editarManoObra(user, ref(), this.idDe(op, 'lineaId'), await validar(EditarManoObraDto, resto));
+        return this.ordenes.editarManoObra(
+          user,
+          ref(),
+          this.idDe(op, 'lineaId'),
+          await validar(EditarManoObraDto, resto),
+        );
       }
       case 'orden.descuento':
         this.soloAdmin(user, 'aplica descuentos');
-        return this.ordenes.aplicarDescuento(user, ref(), await validar(DescuentoDto, op.datos));
+        return this.ordenes.aplicarDescuento(
+          user,
+          ref(),
+          await validar(DescuentoDto, op.datos),
+        );
       case 'orden.pago.registrar':
-        return this.ordenes.registrarPago(user, ref(), await validar(RegistrarPagoDto, op.datos));
+        return this.ordenes.registrarPago(
+          user,
+          ref(),
+          await validar(RegistrarPagoDto, op.datos),
+        );
       case 'orden.pago.anular': {
         this.soloAdmin(user, 'anula pagos');
         const { pagoId, ...resto } = op.datos;
@@ -180,14 +275,16 @@ export class SyncService {
       }
       case 'orden.repuesto.quitar': {
         const lineaId = op.datos['lineaId'];
-        if (typeof lineaId !== 'string') throw new BadRequestException('Falta lineaId');
+        if (typeof lineaId !== 'string')
+          throw new BadRequestException('Falta lineaId');
         return this.ordenes.quitarRepuesto(user, ref(), lineaId);
       }
     }
   }
 
   private soloAdmin(user: UsuarioActual, accion: string) {
-    if (user.rol !== Rol.ADMIN) throw new ForbiddenException(`Solo el administrador ${accion}`);
+    if (user.rol !== Rol.ADMIN)
+      throw new ForbiddenException(`Solo el administrador ${accion}`);
   }
 
   private idDe(op: OperacionDto, campo: string): string {
@@ -196,7 +293,12 @@ export class SyncService {
     return v;
   }
 
-  private guardar(user: UsuarioActual, op: OperacionDto, ok: boolean, error: string | null) {
+  private guardar(
+    user: UsuarioActual,
+    op: OperacionDto,
+    ok: boolean,
+    error: string | null,
+  ) {
     return this.registro.insert({
       id: op.id,
       tallerId: tallerDe(user),
@@ -210,9 +312,15 @@ export class SyncService {
 }
 
 /** Misma validación que el ValidationPipe global, aplicada a cada operación. */
-async function validar<T extends object>(clase: ClassConstructor<T>, datos: object): Promise<T> {
+async function validar<T extends object>(
+  clase: ClassConstructor<T>,
+  datos: object,
+): Promise<T> {
   const instancia = plainToInstance(clase, datos);
-  const errores = await validate(instancia, { whitelist: true, forbidNonWhitelisted: true });
+  const errores = await validate(instancia, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   if (errores.length) {
     const mensajes = errores.flatMap((e) => Object.values(e.constraints ?? {}));
     throw new BadRequestException(mensajes.join('. '));

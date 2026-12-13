@@ -46,6 +46,7 @@
           routerLinkActive="activo"
           [routerLinkActiveOptions]="{ exact: item.ruta === '/' || item.ruta === '/admin' }"
           [class.secundario]="!item.principal"
+          (click)="masAbierto.set(false)"
           [title]="item.texto"
           [attr.aria-label]="item.texto"
         >

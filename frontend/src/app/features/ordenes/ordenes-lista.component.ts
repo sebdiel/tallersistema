@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { mensajeError } from '../../core/auth.interceptor';
+import { AuthService } from '../../core/auth.service';
 import { DatosService } from '../../core/datos.service';
 import { ESTADOS_ABIERTOS, ESTADO_INFO } from '../../core/estados';
 import { calcularTotales } from '../../core/costos';
@@ -13,7 +14,6 @@ import { SyncService } from '../../core/sync.service';
 import { IconoComponent } from '../../layout/icono.component';
 
 type Filtro = 'ABIERTAS' | 'TODAS' | EstadoOrden;
-
 const FILTROS: { valor: Filtro; texto: string; icono: string }[] = [
   { valor: 'ABIERTAS', texto: 'En el taller', icono: 'taller' },
   { valor: 'RECIBIDO', texto: 'Recepción', icono: 'recibir' },
@@ -43,6 +43,12 @@ const FILTROS: { valor: Filtro; texto: string; icono: string }[] = [
         [formControl]="busqueda"
       />
 
+      <!-- El mecánico entra viendo solo sus órdenes -->
+      <label class="mis-ordenes">
+        <input type="checkbox" [checked]="soloMias()" (change)="soloMias.set($any($event.target).checked)" />
+        Mis órdenes
+      </label>
+
       <nav class="pestanas">
         @for (f of filtros; track f.valor) {
           <button type="button" class="pestana" [class.activa]="filtro() === f.valor" (click)="filtro.set(f.valor)">
@@ -65,73 +71,91 @@ const FILTROS: { valor: Filtro; texto: string; icono: string }[] = [
         } @else {
           @for (o of ordenes(); track o.id) {
             <li class="ficha">
-              <div class="ficha-cab">
-                <strong class="ficha-num">{{ numero(o.numero) }}</strong>
-                <span [class]="'estado-ot ' + info[o.estado].clase">{{ info[o.estado].texto }}</span>
-                @if (atrasada(o)) {
-                  <span class="etq-roja">Entrega atrasada</span>
-                }
-                @if (o._pendiente) {
-                  <span class="pendiente-sync">⟳ sin sincronizar</span>
-                }
-              </div>
+              <!-- Cerrada: lo esencial. La flecha despliega todo el detalle. -->
+              <details>
+                <summary class="ficha-resumen">
+                  <div class="resumen-texto">
+                    <div class="ficha-cab">
+                      <strong class="ficha-num">{{ numero(o.numero) }}</strong>
+                      <span [class]="'estado-ot ' + info[o.estado].clase">{{ info[o.estado].texto }}</span>
+                      @if (atrasada(o)) {
+                        <span class="etq-roja">Entrega atrasada</span>
+                      }
+                      @if (o._pendiente) {
+                        <span class="pendiente-sync">⟳ sin sincronizar</span>
+                      }
+                    </div>
+                    <div class="resumen-linea">
+                      <strong>{{ o.vehiculo?.marca }} {{ o.vehiculo?.modelo }}</strong>
+                      <span class="placa">{{ o.vehiculo?.placa }}</span>
+                      <span class="item-sub">{{ o.cliente?.nombre }}</span>
+                      @if (totales(o); as t) {
+                        @if (t.saldo > 0) {
+                          <span class="saldo">saldo Bs {{ t.saldo | number: '1.2-2' }}</span>
+                        }
+                      }
+                    </div>
+                  </div>
+                  <span class="flecha" aria-hidden="true">▾</span>
+                </summary>
 
               <div class="ficha-cuerpo">
-                <dl class="ficha-datos">
-                  <dt>Fecha</dt>
-                  <dd>{{ o.fechaIngreso | date: 'dd/MM/yyyy HH:mm' }}</dd>
-                  <dt>Cliente</dt>
-                  <dd>
-                    {{ o.cliente?.nombre }}
-                    @if (o.cliente?.telefono) {
-                      · <a [href]="'tel:' + o.cliente?.telefono">{{ o.cliente?.telefono }}</a>
+                  <dl class="ficha-datos">
+                    <dt>Fecha</dt>
+                    <dd>{{ o.fechaIngreso | date: 'dd/MM/yyyy HH:mm' }}</dd>
+                    <dt>Cliente</dt>
+                    <dd>
+                      {{ o.cliente?.nombre }}
+                      @if (o.cliente?.telefono) {
+                        · <a [href]="'tel:' + o.cliente?.telefono">{{ o.cliente?.telefono }}</a>
+                      }
+                    </dd>
+                    <dt>Vehículo</dt>
+                    <dd>
+                      {{ o.vehiculo?.marca }} {{ o.vehiculo?.modelo }} {{ o.vehiculo?.anio ?? '' }} ·
+                      <span class="placa">{{ o.vehiculo?.placa }}</span>
+                    </dd>
+                    <dt>Falla reportada</dt>
+                    <dd class="texto-corto">{{ o.problemaReportado }}</dd>
+                    @if (o.diagnostico) {
+                      <dt>Diagnóstico</dt>
+                      <dd class="texto-corto">{{ o.diagnostico }}</dd>
                     }
-                  </dd>
-                  <dt>Vehículo</dt>
-                  <dd>
-                    {{ o.vehiculo?.marca }} {{ o.vehiculo?.modelo }} {{ o.vehiculo?.anio ?? '' }} ·
-                    <span class="placa">{{ o.vehiculo?.placa }}</span>
-                  </dd>
-                  <dt>Falla reportada</dt>
-                  <dd class="texto-corto">{{ o.problemaReportado }}</dd>
-                  @if (o.diagnostico) {
-                    <dt>Diagnóstico</dt>
-                    <dd class="texto-corto">{{ o.diagnostico }}</dd>
-                  }
-                  <dt>Mecánico</dt>
-                  <dd>{{ o.mecanico?.nombre ?? 'Sin asignar' }}</dd>
-                  @if (o.fechaEntregaEstimada) {
-                    <dt>Entrega</dt>
-                    <dd [class.rojo]="atrasada(o)">{{ o.fechaEntregaEstimada + 'T12:00:00' | date: 'EEE dd/MM' }}</dd>
-                  }
-                  @if (totales(o); as t) {
-                    @if (t.total > 0) {
-                      <dt>Total</dt>
-                      <dd>
-                        Bs {{ t.total | number: '1.2-2' }}
-                        @if (t.saldo > 0) {
-                          · <span class="saldo">saldo Bs {{ t.saldo | number: '1.2-2' }}</span>
-                        } @else {
-                          · <span class="pagado">pagado</span>
-                        }
-                      </dd>
+                    <dt>Mecánico</dt>
+                    <dd>{{ o.mecanico?.nombre ?? 'Sin asignar' }}</dd>
+                    @if (o.fechaEntregaEstimada) {
+                      <dt>Entrega</dt>
+                      <dd [class.rojo]="atrasada(o)">{{ o.fechaEntregaEstimada + 'T12:00:00' | date: 'EEE dd/MM' }}</dd>
                     }
-                  }
-                </dl>
+                    @if (totales(o); as t) {
+                      @if (t.total > 0) {
+                        <dt>Total</dt>
+                        <dd>
+                          Bs {{ t.total | number: '1.2-2' }}
+                          @if (t.saldo > 0) {
+                            · <span class="saldo">saldo Bs {{ t.saldo | number: '1.2-2' }}</span>
+                          } @else {
+                            · <span class="pagado">pagado</span>
+                          }
+                        </dd>
+                      }
+                    }
+                  </dl>
 
-                <div class="ficha-acciones">
-                  <a class="accion" [routerLink]="['/ordenes', o.id, 'comprobante']"
-                     [title]="o.estado === 'TERMINADO' || o.estado === 'ENTREGADO' ? 'Comprobante' : 'Presupuesto'">
-                    <app-icono nombre="imprimir" />
-                  </a>
-                  <a class="accion" [routerLink]="['/vehiculos', o.vehiculoId]" title="Ficha del vehículo">
-                    <app-icono nombre="vehiculos" />
-                  </a>
-                  <a class="accion llena" [routerLink]="['/ordenes', o.id]" title="Abrir orden">
-                    <app-icono nombre="diagnostico" />
-                  </a>
+                  <div class="ficha-acciones">
+                    <a class="accion" [routerLink]="['/ordenes', o.id, 'comprobante']"
+                       [title]="o.estado === 'TERMINADO' || o.estado === 'ENTREGADO' ? 'Comprobante' : 'Presupuesto'">
+                      <app-icono nombre="imprimir" />
+                    </a>
+                    <a class="accion" [routerLink]="['/vehiculos', o.vehiculoId]" title="Ficha del vehículo">
+                      <app-icono nombre="vehiculos" />
+                    </a>
+                    <a class="accion llena" [routerLink]="['/ordenes', o.id]" title="Abrir orden">
+                      <app-icono nombre="diagnostico" />
+                    </a>
+                  </div>
                 </div>
-              </div>
+              </details>
             </li>
           } @empty {
             <li class="vacio">No hay órdenes en esta vista.</li>
@@ -144,7 +168,14 @@ const FILTROS: { valor: Filtro; texto: string; icono: string }[] = [
     .fichas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
     .ficha { padding: 14px 16px; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); }
     .ficha:hover { border-color: #f5b30166; }
-    .ficha-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .ficha-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ficha-resumen { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+    .ficha-resumen::-webkit-details-marker { display: none; }
+    .resumen-texto { flex: 1; min-width: 0; display: grid; gap: 6px; }
+    .resumen-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.9rem; }
+    .flecha { flex-shrink: 0; color: var(--texto-suave); font-size: 0.9rem; transition: transform 0.15s ease; }
+    details[open] .flecha { transform: rotate(180deg); }
+    details[open] .ficha-cuerpo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
     .ficha-num { font-size: 1.05rem; }
     .ficha-cuerpo { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; }
     .ficha-datos { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; min-width: 0; font-size: 0.9rem; }
@@ -177,12 +208,37 @@ const FILTROS: { valor: Filtro; texto: string; icono: string }[] = [
     .cuenta { min-width: 22px; padding: 1px 7px; border-radius: 6px; background: #f5b301; color: #1a1a1a;
       font-size: 0.75rem; font-weight: 800; text-align: center; }
     .pestana.activa .cuenta { background: #1a1a1a; color: #f5b301; }
+    .mis-ordenes { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; cursor: pointer; }
+    /* Celular: lista de órdenes compacta. */
+    @media (max-width: 640px) {
+      .encabezado h1 { font-size: 1.1rem; }
+      .encabezado .btn { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
+      .buscador { min-height: 38px; }
+      .mis-ordenes { margin-top: 8px; font-size: 0.85rem; }
+      .pestanas { margin: 8px 0 10px; padding: 4px; gap: 4px; border-radius: 12px; }
+      .pestana { flex: 0 0 auto; padding: 7px 10px; gap: 6px; font-size: 0.7rem; border-radius: 8px; }
+      .pestana app-icono { font-size: 0.95rem; }
+      .cuenta { min-width: 18px; padding: 0 5px; font-size: 0.68rem; }
+      .fichas { gap: 8px; }
+      .ficha { padding: 10px 12px; border-radius: 12px; }
+      .ficha-cab { gap: 6px; }
+      .ficha-num { font-size: 0.92rem; }
+      .resumen-texto { gap: 3px; }
+      .resumen-linea { gap: 4px 6px; font-size: 0.8rem; }
+      .resumen-linea .placa { font-size: 0.72rem; padding: 1px 6px; }
+      .etq-roja { font-size: 0.65rem; padding: 1px 6px; }
+      .ficha-datos { font-size: 0.8rem; gap: 3px 10px; }
+      .accion { width: 34px; height: 34px; font-size: 0.95rem; }
+    }
   `,
 })
 export class OrdenesListaComponent {
   private readonly datos = inject(DatosService);
   private readonly sync = inject(SyncService);
+  private readonly auth = inject(AuthService);
 
+  /** El mecánico entra viendo solo sus órdenes; puede quitar el filtro. */
+  readonly soloMias = signal(this.auth.usuario()?.rol === 'MECANICO');
   readonly filtros = FILTROS;
   readonly info = ESTADO_INFO;
   readonly numero = formatoNumero;
@@ -225,6 +281,7 @@ export class OrdenesListaComponent {
     effect(
       () => {
         this.filtro();
+        this.soloMias();
         this.sync.ultimaSync();
         this.sync.pendientes();
         this.cargar();
@@ -243,7 +300,8 @@ export class OrdenesListaComponent {
         estado: f === 'ABIERTAS' || f === 'TODAS' ? undefined : f,
         q: this.busqueda.value,
       });
-      this.ordenes.set(lista);
+      const yo = this.auth.usuario()?.id;
+      this.ordenes.set(this.soloMias() ? lista.filter((o) => o.mecanicoId === yo) : lista);
     } catch (err) {
       this.error.set(mensajeError(err));
     } finally {

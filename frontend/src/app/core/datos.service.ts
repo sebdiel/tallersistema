@@ -182,7 +182,7 @@ export class DatosService {
           (r) =>
             r.activo &&
             (!bajoStock || r.stock <= r.stockMinimo) &&
-            palabras.every(palabra => [r.codigo, r.nombre, r.marca, r.marcaVehiculo, r.modeloVehiculo]
+            palabras.every(palabra => [r.codigo, r.nombre, r.marca, r.categoria, r.marcaVehiculo, r.modeloVehiculo]
               .filter(Boolean).join(' ').toLowerCase().includes(palabra)),
         );
       },
@@ -559,6 +559,53 @@ export class DatosService {
       [linea.repuestoId],
       async () => {
         await this.moverStockLocal(linea.repuestoId, linea.cantidad);
+        await db.ordenes.put(recalcular(orden));
+      },
+    );
+  }
+
+  /** RN-10 / RN-29: corregir cantidad o precio; la diferencia mueve el stock (también sin conexión). */
+  async editarRepuesto(o: OrdenTrabajo, linea: OrdenRepuesto, d: { cantidad: number; precioUnitario: number; motivo: string | null }) {
+    this.verificarPermiso(o);
+    this.verificarEstadoRepuestos(o);
+    if (!(d.cantidad > 0)) throw new Error('La cantidad debe ser mayor a 0');
+    if (!(d.precioUnitario >= 0)) throw new Error('El precio no puede ser negativo');
+    const diferencia = Math.round((d.cantidad - linea.cantidad) * 100) / 100;
+    if (diferencia > 0) {
+      const repuesto = await db.repuestos.get(linea.repuestoId);
+      if (repuesto && repuesto.stock < diferencia) {
+        throw new Error(
+          `Stock insuficiente de "${repuesto.nombre}": disponible ${repuesto.stock} ${repuesto.unidad.toLowerCase()}`,
+        );
+      }
+    }
+    const baja = linea.cantidad * linea.precioUnitario - d.cantidad * d.precioUnitario;
+    if (baja > 0) this.verificarTotalCubrePagos(o, baja);
+
+    const nueva: OrdenRepuesto = {
+      ...linea,
+      cantidad: d.cantidad,
+      precioUnitario: d.precioUnitario,
+      motivoCambio: d.motivo?.trim() || linea.motivoCambio || null,
+      repuesto: linea.repuesto ? { ...linea.repuesto, stock: linea.repuesto.stock - diferencia } : undefined,
+    };
+    const orden = structuredClone(o);
+    orden.repuestos = (orden.repuestos ?? []).map((l) => (l.id === linea.id ? nueva : l));
+    orden._pendiente = true;
+    return this.ejecutar(
+      [
+        {
+          id: uuid(),
+          tipo: 'orden.repuesto.editar',
+          ref: o.id,
+          datos: { lineaId: linea.id, cantidad: d.cantidad, precioUnitario: d.precioUnitario, motivo: d.motivo?.trim() || null },
+          descripcion: `Cambiar ${linea.repuesto?.nombre ?? 'repuesto'} en ${formatoNumero(o.numero)}`,
+        },
+      ],
+      o.id,
+      [linea.repuestoId],
+      async () => {
+        if (diferencia) await this.moverStockLocal(linea.repuestoId, -diferencia);
         await db.ordenes.put(recalcular(orden));
       },
     );

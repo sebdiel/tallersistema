@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 import { EstadoOrden } from '../ordenes/maquina-estados';
 import { formatoNumero } from '../ordenes/ordenes.service';
 import { Repuesto } from '../repuestos/repuesto.entity';
 import { Alerta, TipoAlerta } from './alerta.entity';
+import { vehiculoDe } from './reglas-tiempo.service';
 import {
   EVENTOS,
   OrdenEstadoCambiadoEvent,
@@ -25,7 +26,9 @@ export class ReglasListener {
 
   constructor(
     @InjectRepository(Alerta) private readonly alertas: Repository<Alerta>,
-    @InjectRepository(Repuesto) private readonly repuestos: Repository<Repuesto>,
+    @InjectRepository(Repuesto)
+    private readonly repuestos: Repository<Repuesto>,
+    private readonly db: DataSource,
   ) {}
 
   /** RN-12: alerta de stock mínimo; se resuelve sola al reponer. */
@@ -58,11 +61,19 @@ export class ReglasListener {
   async evaluarOrden(e: OrdenEstadoCambiadoEvent) {
     try {
       if (e.nuevo === EstadoOrden.TERMINADO) {
+        const [f] = await this.db.query(
+          `SELECT v.placa, v.marca, v.modelo, c.nombre AS cliente
+             FROM ordenes_trabajo o
+             JOIN vehiculos v ON v.id = o.vehiculo_id
+             JOIN clientes c ON c.id = o.cliente_id
+            WHERE o.id = $1`,
+          [e.ordenId],
+        );
         await this.abrir(
           e.tallerId,
           TipoAlerta.ORDEN_TERMINADA,
           e.ordenId,
-          `${formatoNumero(e.numero)} (${e.placa}) terminada: avisar al cliente para el recojo`,
+          `${vehiculoDe(f ?? { placa: e.placa })} está listo: avisar al cliente para el recojo · ${formatoNumero(e.numero)}`,
         );
       } else {
         await this.resolver(TipoAlerta.ORDEN_TERMINADA, e.ordenId);
@@ -73,7 +84,12 @@ export class ReglasListener {
   }
 
   /** Crea la alerta o actualiza su mensaje si ya había una abierta. */
-  private async abrir(tallerId: string, tipo: TipoAlerta, referenciaId: string, mensaje: string) {
+  private async abrir(
+    tallerId: string,
+    tipo: TipoAlerta,
+    referenciaId: string,
+    mensaje: string,
+  ) {
     await this.alertas
       .createQueryBuilder()
       .insert()

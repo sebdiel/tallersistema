@@ -161,6 +161,56 @@
         <p class="item-sub">Los repuestos sin salida inmovilizan dinero: conviene no reponerlos.</p>
       </section>
 
+      <!-- Stock por categoría -->
+      <section class="card ancho">
+        <h2>Stock por categoría</h2>
+        @if (d.inventarioPorCategoria.length) {
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Categoría</th><th class="num">Productos</th><th class="num">Unidades</th>
+                <th class="num">Valor Bs</th><th class="num">Bajo mínimo</th><th class="num">Vendido en el período Bs</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d.inventarioPorCategoria; track c.categoria) {
+                <tr>
+                  <td><a routerLink="/inventario" [queryParams]="{ categoria: c.categoria }">{{ categoriaTexto[c.categoria] ?? c.categoria }}</a></td>
+                  <td class="num">{{ c.productos }}</td>
+                  <td class="num">{{ c.unidades | number }}</td>
+                  <td class="num">{{ c.valor | number: '1.2-2' }}</td>
+                  <td class="num" [class.stock-bajo]="c.bajoMinimo > 0">{{ c.bajoMinimo }}</td>
+                  <td class="num">{{ c.vendido | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="item-sub">El valor se calcula a precio de compra. Una categoría con mucho valor y poca venta inmoviliza dinero.</p>
+        } @else {
+          <p class="vacio">No hay repuestos activos en el inventario.</p>
+        }
+      </section>
+
+      <!-- Tipo de atención -->
+      <section class="card">
+        <h2>Tipo de atención</h2>
+        <table class="tabla">
+          <thead><tr><th>Tipo</th><th class="num">OT recibidas</th><th class="num">Prom. hasta terminar</th></tr></thead>
+          <tbody>
+            @for (t of d.tiposAtencion; track t.tipo) {
+              <tr>
+                <td>{{ tipoTexto[t.tipo] ?? t.tipo }}</td>
+                <td class="num">{{ t.ordenes }}</td>
+                <td class="num">{{ t.horasPromedio == null ? '—' : horas(t.horasPromedio) }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="vacio">Sin vehículos recibidos en el período.</td></tr>
+            }
+          </tbody>
+        </table>
+        <p class="item-sub">Compara los servicios directos (cambio de aceite, etc.) con las revisiones de falla.</p>
+      </section>
+
       <!-- Cuentas por cobrar -->
       <section class="card">
         <h2>Cuentas por cobrar</h2>

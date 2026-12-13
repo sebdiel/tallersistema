@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { estadoSuscripcion } from '../admin/suscripcion';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -31,10 +35,14 @@ export class AuthService {
     }
     // RN-03: usuario desactivado no puede ingresar.
     if (!usuario.activo) {
-      throw new UnauthorizedException('Usuario desactivado. Contacte al administrador');
+      throw new UnauthorizedException(
+        'Usuario desactivado. Contacte al administrador',
+      );
     }
     // RN-22: taller suspendido o con la suscripción vencida (pasada la gracia).
-    const suscripcion = usuario.taller ? estadoSuscripcion(usuario.taller) : null;
+    const suscripcion = usuario.taller
+      ? estadoSuscripcion(usuario.taller)
+      : null;
     if (suscripcion && !suscripcion.habilitado) {
       throw new ForbiddenException(suscripcion.mensaje);
     }
@@ -54,7 +62,11 @@ export class AuthService {
         email: usuario.email,
         rol: usuario.rol,
         taller: usuario.taller
-          ? { id: usuario.taller.id, nombre: usuario.taller.nombre, suscripcion }
+          ? {
+              id: usuario.taller.id,
+              nombre: usuario.taller.nombre,
+              suscripcion,
+            }
           : null,
       },
     };

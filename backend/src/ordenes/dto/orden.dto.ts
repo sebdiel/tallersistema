@@ -49,7 +49,10 @@ export class CreateOrdenDto {
   @ArrayMaxSize(5)
   @IsString({ each: true })
   @MaxLength(180000, { each: true })
-  @Matches(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/, { each: true, message: 'Fotografía JPEG inválida' })
+  @Matches(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/, {
+    each: true,
+    message: 'Fotografía JPEG inválida',
+  })
   fotosRecepcion?: string[];
 
   /** Opcional: lo envía el frontend cuando la OT se creó sin conexión. */
@@ -62,7 +65,9 @@ export class CreateOrdenDto {
 
   @Transform(trim)
   @IsString({ message: 'Indique el motivo de ingreso' })
-  @MinLength(5, { message: 'Indique el motivo de ingreso (mínimo 5 caracteres)' })
+  @MinLength(5, {
+    message: 'Indique el motivo de ingreso (mínimo 5 caracteres)',
+  })
   problemaReportado: string;
 
   @Type(() => Number)
@@ -87,7 +92,9 @@ export class CreateOrdenDto {
 
   /** RN-26: día de entrega acordado con el cliente (AAAA-MM-DD). */
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Fecha de entrega estimada inválida' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Fecha de entrega estimada inválida',
+  })
   fechaEntregaEstimada?: string | null;
 
   /** RN-33: repuestos elegidos como motivo de ingreso. */
@@ -111,7 +118,9 @@ export class UpdateOrdenDto {
   tipoAtencion?: 'DIRECTO' | 'REVISION';
   /** RN-26: día de entrega acordado con el cliente (AAAA-MM-DD). */
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Fecha de entrega estimada inválida' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Fecha de entrega estimada inválida',
+  })
   fechaEntregaEstimada?: string | null;
 
   @Transform(trim)
@@ -170,6 +179,27 @@ export class AgregarRepuestoDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive({ message: 'La cantidad debe ser mayor a 0' })
   cantidad: number;
+}
+
+/** RN-29: corregir cantidad o precio de un repuesto del inventario en la OT. */
+export class EditarRepuestoOrdenDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive({ message: 'La cantidad debe ser mayor a 0' })
+  cantidad?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  precioUnitario?: number;
+
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  motivo?: string | null;
 }
 
 export class FiltroOrdenesDto {
@@ -238,7 +268,9 @@ export class AgregarRepuestoExternoDto {
   @IsPositive({ message: 'La cantidad debe ser mayor a 0' })
   cantidad: number;
 
-  @IsEnum(OrigenRepuestoExterno, { message: 'Indique quién compra el repuesto' })
+  @IsEnum(OrigenRepuestoExterno, {
+    message: 'Indique quién compra el repuesto',
+  })
   origen: OrigenRepuestoExterno;
 
   @IsOptional()

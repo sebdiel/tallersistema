@@ -47,7 +47,9 @@ export class CreateClienteDto {
   direccion?: string | null;
 }
 
-export class UpdateClienteDto extends PartialType(OmitType(CreateClienteDto, ['id'] as const)) {
+export class UpdateClienteDto extends PartialType(
+  OmitType(CreateClienteDto, ['id'] as const),
+) {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;

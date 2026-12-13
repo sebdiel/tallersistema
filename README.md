@@ -11,7 +11,7 @@ Estado revisado el **25/11/2026**. «TallerPro» es el nombre anterior; algunos 
 - Recepción con motivo de ingreso, kilometraje, costo estimado opcional y fecha estimada de entrega.
 - Calendario de entregas en Inicio, días ocupados y órdenes atrasadas.
 - Detalle de órdenes por etapas, asignación de mecánico y diagnóstico documentado.
-- Inventario con movimientos y descuento de stock; repuestos externos aportados por el cliente o del taller fuera del inventario.
+- Inventario por categorías (frenos, filtros, lubricantes, etc.) con resumen de stock, movimientos y descuento de stock; repuestos externos aportados por el cliente o del taller fuera del inventario.
 - Mano de obra desde catálogo o trabajo libre, costos separados y edición de precios con motivo después del presupuesto.
 - Presupuestos y comprobantes imprimibles; el comprobante no es factura fiscal del SIN.
 - Pagos parciales desde En trabajo, descuentos del administrador y entrega a crédito con comentario.
@@ -26,7 +26,7 @@ Estado revisado el **25/11/2026**. «TallerPro» es el nombre anterior; algunos 
 | Interfaz | Angular 18, componentes standalone, señales, Chart.js |
 | Trabajo offline | Service Worker de Angular e IndexedDB con Dexie |
 | API | NestJS 10, TypeORM, JWT, bcrypt y validación de DTO |
-| Datos | PostgreSQL 16; 6 migraciones versionadas |
+| Datos | PostgreSQL 16; 11 migraciones versionadas |
 | Producción | Docker Compose, Caddy HTTPS y pg_dump/pg_restore |
 | Pruebas | Jest/Supertest, Karma/Jasmine y Playwright |
 
@@ -135,8 +135,8 @@ Se conserva la numeración HU-01 a HU-29. Las ampliaciones posteriores se descri
 | HU-19 | Cálculo automático del costo total (repuestos + mano de obra − descuento) | ✅ |
 | HU-20 | Comprobante / presupuesto imprimible o en PDF ("No válido como factura") | ✅ |
 | HU-21 | Registrar pagos totales o parciales (efectivo, QR, transferencia, tarjeta) | ✅ (también sin conexión) |
-| HU-22 | Dashboard: ingresos, OT entregadas, ticket promedio, tiempo de reparación, cumplimiento, reaperturas, margen | ✅ |
-| HU-23 | KPIs de inventario: repuestos más vendidos, cobertura en días, valor del inventario, repuestos sin salida | ✅ |
+| HU-22 | Dashboard: ingresos, OT entregadas, ticket promedio, tiempo de reparación, cumplimiento, entregas a tiempo, reaperturas, margen y tipo de atención | ✅ |
+| HU-23 | KPIs de inventario: repuestos más vendidos, cobertura en días, valor del inventario, repuestos sin salida y stock por categoría | ✅ |
 | HU-24 | Filtro por período (7 días, 30 días, mes, mes anterior, año o rango libre) con comparación contra el período anterior | ✅ |
 | HU-25 | El SUPERADMIN registra talleres con su administrador y días de prueba | ✅ |
 | HU-26 | Gestionar suscripciones: registrar pagos, suspender y reactivar, restablecer contraseñas | ✅ |

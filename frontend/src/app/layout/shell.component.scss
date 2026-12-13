@@ -786,3 +786,11 @@
     background: var(--fondo);
   }
 }
+
+/* Celular: la barra de abajo queda por encima del fondo oscuro de "Más",
+   así sus botones siguen funcionando con la hoja abierta. */
+@media (max-width: 899px) {
+  .menu {
+    z-index: 13;
+  }
+}

@@ -13,7 +13,11 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DataSource } from 'typeorm';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import { tallerDe } from '../common/utils/taller.util';
 import { CreateServicioDto, UpdateServicioDto } from './dto/servicio.dto';
@@ -52,16 +56,25 @@ export class ServiciosController {
   }
 
   @Get()
-  listar(@CurrentUser() user: UsuarioActual, @Query('inactivos') inactivos?: string) {
+  listar(
+    @CurrentUser() user: UsuarioActual,
+    @Query('inactivos') inactivos?: string,
+  ) {
     return this.repo.find({
-      where: { tallerId: tallerDe(user), ...(inactivos === 'true' ? {} : { activo: true }) },
+      where: {
+        tallerId: tallerDe(user),
+        ...(inactivos === 'true' ? {} : { activo: true }),
+      },
       order: { nombre: 'ASC' },
     });
   }
 
   @Post()
   @Roles(Rol.ADMIN)
-  async crear(@CurrentUser() user: UsuarioActual, @Body() dto: CreateServicioDto) {
+  async crear(
+    @CurrentUser() user: UsuarioActual,
+    @Body() dto: CreateServicioDto,
+  ) {
     const tallerId = tallerDe(user);
     await this.verificarNombre(tallerId, dto.nombre);
     return this.repo.save(this.repo.create({ ...dto, tallerId }));
@@ -74,7 +87,9 @@ export class ServiciosController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateServicioDto,
   ) {
-    const servicio = await this.repo.findOne({ where: { id, tallerId: tallerDe(user) } });
+    const servicio = await this.repo.findOne({
+      where: { id, tallerId: tallerDe(user) },
+    });
     if (!servicio) throw new NotFoundException('Servicio no encontrado');
     if (dto.nombre && dto.nombre !== servicio.nombre) {
       await this.verificarNombre(servicio.tallerId, dto.nombre);

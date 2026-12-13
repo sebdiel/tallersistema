@@ -68,6 +68,7 @@ insertados AS (
     nombre,
     marca_vehiculo,
     modelo_vehiculo,
+    categoria,
     unidad,
     stock,
     stock_minimo,
@@ -81,6 +82,19 @@ insertados AS (
     d.nombre,
     d.marca_vehiculo,
     d.modelo_vehiculo,
+    CASE
+      WHEN d.nombre ~* '(pastilla|balata|freno|disco|zapata)' THEN 'FRENOS'
+      WHEN d.nombre ~* 'filtro' THEN 'FILTROS'
+      WHEN d.nombre ~* '(aceite|lubric|grasa|atf)' THEN 'LUBRICANTES'
+      WHEN d.nombre ~* '(buj[ií]a|bobina)' THEN 'ENCENDIDO'
+      WHEN d.nombre ~* '(amortiguador|r[oó]tula|terminal|bandeja|buje|espiral|muelle|resorte)' THEN 'SUSPENSION'
+      WHEN d.nombre ~* '(embrague|cruceta|card[aá]n|palier|guardapolvo|caja|homocin)' THEN 'TRANSMISION'
+      WHEN d.nombre ~* '(bater[ií]a|alternador|arranque|foco|fusible|sensor|rel[eé])' THEN 'ELECTRICO'
+      WHEN d.nombre ~* '(radiador|refrigerante|termostato|bomba de agua|anticongelante|ventilador)' THEN 'REFRIGERACION'
+      WHEN d.nombre ~* '(correa|empaque|junta|pist[oó]n|anillo|v[aá]lvula|distribuci)' THEN 'MOTOR'
+      WHEN d.nombre ~* '(espejo|faro|parachoque|guardabarro|manija|puerta|parabrisas|plumilla)' THEN 'CARROCERIA'
+      ELSE 'OTROS'
+    END,
     d.unidad,
     d.stock,
     2.00,

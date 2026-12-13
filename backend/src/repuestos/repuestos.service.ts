@@ -37,7 +37,12 @@ export class RepuestosService {
     private readonly eventos: EventEmitter2,
   ) {}
 
-  buscar(user: UsuarioActual, q?: string, soloBajoStock = false, incluirInactivos = false) {
+  buscar(
+    user: UsuarioActual,
+    q?: string,
+    soloBajoStock = false,
+    incluirInactivos = false,
+  ) {
     const qb = this.repo
       .createQueryBuilder('r')
       .where('r.taller_id = :tallerId', { tallerId: tallerDe(user) })
@@ -46,16 +51,23 @@ export class RepuestosService {
     if (!incluirInactivos) qb.andWhere('r.activo = true');
     // HU-14: repuestos en o por debajo del stock mínimo.
     if (soloBajoStock) qb.andWhere('r.stock <= r.stock_minimo');
-    for (const [i, palabra] of (q?.trim().split(/\s+/).filter(Boolean) ?? []).entries()) {
-      qb.andWhere(`CONCAT_WS(' ', r.codigo, r.nombre, r.marca, r.marca_vehiculo, r.modelo_vehiculo) ILIKE :q${i}`, {
-        [`q${i}`]: `%${palabra}%`,
-      });
+    for (const [i, palabra] of (
+      q?.trim().split(/\s+/).filter(Boolean) ?? []
+    ).entries()) {
+      qb.andWhere(
+        `CONCAT_WS(' ', r.codigo, r.nombre, r.marca, r.categoria, r.marca_vehiculo, r.modelo_vehiculo) ILIKE :q${i}`,
+        {
+          [`q${i}`]: `%${palabra}%`,
+        },
+      );
     }
     return qb.getMany();
   }
 
   async obtener(user: UsuarioActual, id: string) {
-    const repuesto = await this.repo.findOne({ where: { id, tallerId: tallerDe(user) } });
+    const repuesto = await this.repo.findOne({
+      where: { id, tallerId: tallerDe(user) },
+    });
     if (!repuesto) throw new NotFoundException('Repuesto no encontrado');
     return repuesto;
   }
@@ -85,7 +97,10 @@ export class RepuestosService {
     const { stock = 0, ...datos } = dto;
 
     const id = await this.dataSource.transaction(async (m) => {
-      const repuesto = await m.save(Repuesto, m.create(Repuesto, { ...datos, tallerId, stock: 0 }));
+      const repuesto = await m.save(
+        Repuesto,
+        m.create(Repuesto, { ...datos, tallerId, stock: 0 }),
+      );
       if (stock > 0) {
         await this.moverStock(m, stock, TipoMovimiento.ENTRADA, {
           tallerId,
@@ -104,7 +119,11 @@ export class RepuestosService {
   async actualizar(user: UsuarioActual, id: string, dto: UpdateRepuestoDto) {
     const repuesto = await this.obtener(user, id);
     if (dto.codigo && dto.codigo !== repuesto.codigo) {
-      if (await this.repo.exists({ where: { tallerId: repuesto.tallerId, codigo: dto.codigo } })) {
+      if (
+        await this.repo.exists({
+          where: { tallerId: repuesto.tallerId, codigo: dto.codigo },
+        })
+      ) {
         throw new ConflictException('Ya existe un repuesto con ese código');
       }
     }
@@ -115,7 +134,11 @@ export class RepuestosService {
   }
 
   /** Reposición de stock (compra). */
-  async registrarEntrada(user: UsuarioActual, id: string, dto: EntradaStockDto) {
+  async registrarEntrada(
+    user: UsuarioActual,
+    id: string,
+    dto: EntradaStockDto,
+  ) {
     const repuesto = await this.obtener(user, id);
     await this.dataSource.transaction(async (m) => {
       await this.moverStock(m, dto.cantidad, TipoMovimiento.ENTRADA, {
@@ -136,7 +159,8 @@ export class RepuestosService {
   async ajustar(user: UsuarioActual, id: string, dto: AjusteStockDto) {
     const repuesto = await this.obtener(user, id);
     const diferencia = Math.round((dto.stockReal - repuesto.stock) * 100) / 100;
-    if (diferencia === 0) throw new BadRequestException('El stock ya coincide con el conteo');
+    if (diferencia === 0)
+      throw new BadRequestException('El stock ya coincide con el conteo');
 
     await this.dataSource.transaction((m) =>
       this.moverStock(m, diferencia, TipoMovimiento.AJUSTE, {
@@ -172,7 +196,9 @@ export class RepuestosService {
       [cantidad, p.repuestoId, p.tallerId],
     );
     // En PostgreSQL, TypeORM devuelve [filas, afectadas] para UPDATE.
-    const filas: { stock: string; nombre: string }[] = Array.isArray(resultado[0])
+    const filas: { stock: string; nombre: string }[] = Array.isArray(
+      resultado[0],
+    )
       ? resultado[0]
       : resultado;
 

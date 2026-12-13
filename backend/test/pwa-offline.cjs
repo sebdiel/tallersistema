@@ -170,6 +170,7 @@ async function main() {
     }
     await browser.setOffline(true);
     await page.getByRole('link', { name: '+ Recibir vehículo', exact: true }).click();
+    await page.locator('input.buscador').click(); // la lista aparece al tocar el buscador
     await page.getByRole('button').filter({ hasText: /Toyota\s+Offline/ }).click();
     await page.locator('#problema').fill('Ruido al frenar sin conexión');
     await page.locator('#tipo-atencion').selectOption('REVISION');

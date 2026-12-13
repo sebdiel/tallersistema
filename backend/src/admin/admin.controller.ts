@@ -1,5 +1,17 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import { AdminService } from './admin.service';
 import {
@@ -41,7 +53,10 @@ export class AdminController {
   }
 
   @Patch('talleres/:id')
-  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarTallerDto) {
+  actualizar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarTallerDto,
+  ) {
     return this.service.actualizarTaller(id, dto);
   }
 

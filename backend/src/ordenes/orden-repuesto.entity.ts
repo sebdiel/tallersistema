@@ -1,4 +1,11 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
 import { numeric } from '../common/utils/numeric.transformer';
 import { Repuesto } from '../repuestos/repuesto.entity';
 import { OrdenTrabajo } from './orden.entity';
@@ -56,4 +63,13 @@ export class OrdenRepuesto {
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
+
+  /** RN-29: por qué se corrigió la cantidad o el precio. */
+  @Column({
+    name: 'motivo_cambio',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
+  motivoCambio: string | null;
 }

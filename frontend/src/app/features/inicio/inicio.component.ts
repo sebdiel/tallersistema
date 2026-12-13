@@ -194,6 +194,46 @@ const aIso = (d: Date) =>
       font-size: 2rem;
       font-weight: 700;
     }
+    /* Celular: saludo, botón y contadores compactos (4 en una fila). */
+    @media (max-width: 640px) {
+      .encabezado > div {
+        width: 100%;
+      }
+      .encabezado > .btn {
+        width: 100%;
+      }
+      .chips-movil {
+        margin-top: 6px;
+        gap: 6px;
+      }
+      .chip {
+        padding: 2px 10px;
+        font-size: 0.72rem;
+      }
+      .tablero {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .contador {
+        align-items: center;
+        gap: 4px;
+        padding: 10px 4px;
+        text-align: center;
+      }
+      .cifra {
+        font-size: 1.35rem;
+        line-height: 1.1;
+      }
+      .contador .estado-ot {
+        padding: 2px 6px;
+        font-size: 0.6rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+    }
     .accesos {
       display: grid;
       gap: 12px;
@@ -225,6 +265,34 @@ const aIso = (d: Date) =>
     .acceso-btn:disabled {
       opacity: 0.6;
       cursor: wait;
+    }
+    /* Celular: accesos compactos, 3 por fila (ícono + nombre). */
+    @media (max-width: 640px) {
+      .accesos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .acceso {
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 12px 6px;
+        min-height: 86px;
+        text-align: center;
+      }
+      .acceso .icono {
+        font-size: 1.4rem;
+      }
+      .acceso strong {
+        font-size: 0.8rem;
+        line-height: 1.2;
+      }
+      .acceso small {
+        display: none;
+      }
+      .acceso-btn {
+        text-align: center;
+      }
     }
     .pwa-aviso {
       margin-top: 12px;

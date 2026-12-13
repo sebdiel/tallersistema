@@ -1,9 +1,19 @@
-import { Body, Controller, Get, NotFoundException, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Patch,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Transform } from 'class-transformer';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { Repository } from 'typeorm';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import { tallerDe } from '../common/utils/taller.util';
 import { Taller } from './taller.entity';
@@ -36,7 +46,9 @@ class UpdateTallerDto {
 @Controller('taller')
 @Roles(Rol.ADMIN, Rol.MECANICO)
 export class TalleresController {
-  constructor(@InjectRepository(Taller) private readonly repo: Repository<Taller>) {}
+  constructor(
+    @InjectRepository(Taller) private readonly repo: Repository<Taller>,
+  ) {}
 
   @Get()
   async obtener(@CurrentUser() user: UsuarioActual) {
@@ -47,7 +59,10 @@ export class TalleresController {
 
   @Patch()
   @Roles(Rol.ADMIN)
-  async actualizar(@CurrentUser() user: UsuarioActual, @Body() dto: UpdateTallerDto) {
+  async actualizar(
+    @CurrentUser() user: UsuarioActual,
+    @Body() dto: UpdateTallerDto,
+  ) {
     const taller = await this.obtener(user);
     return this.repo.save({ ...taller, ...dto });
   }

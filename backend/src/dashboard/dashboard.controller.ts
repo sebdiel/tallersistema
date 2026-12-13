@@ -1,6 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { IsOptional, Matches } from 'class-validator';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import { tallerDe } from '../common/utils/taller.util';
 import { DashboardService } from './dashboard.service';
@@ -29,7 +33,8 @@ export class DashboardController {
     const hoy = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
     const hasta = rango.hasta ?? hoy;
     const desde =
-      rango.desde ?? new Date(Date.parse(hasta) - 29 * 86_400_000).toISOString().slice(0, 10);
+      rango.desde ??
+      new Date(Date.parse(hasta) - 29 * 86_400_000).toISOString().slice(0, 10);
     return this.service.kpis(tallerDe(user), desde, hasta);
   }
 }

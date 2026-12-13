@@ -9,7 +9,7 @@ import { DashboardApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { ConexionService } from '../../core/conexion.service';
 import { ESTADOS_ABIERTOS, ESTADO_INFO } from '../../core/estados';
-import { Dashboard, METODOS_PAGO, ResumenPeriodo, formatoNumero } from '../../core/models';
+import { CATEGORIA_TEXTO, Dashboard, METODOS_PAGO, ResumenPeriodo, formatoNumero } from '../../core/models';
 import { ETAPAS, dataset, formatoBs, horas, opcionesBarras } from './graficas';
 
 type Preset = '7' | '30' | 'mes' | 'mesAnterior' | 'anio' | 'custom';
@@ -61,6 +61,8 @@ export class DashboardComponent implements OnInit {
   readonly bs = formatoBs;
   readonly horas = horas;
   readonly etapas = ETAPAS;
+  readonly categoriaTexto: Partial<Record<string, string>> = CATEGORIA_TEXTO;
+  readonly tipoTexto: Partial<Record<string, string>> = { DIRECTO: 'Servicio directo', REVISION: 'Revisión de falla' };
   readonly info = ESTADO_INFO;
   readonly abiertos = ESTADOS_ABIERTOS;
   readonly numero = formatoNumero;
@@ -112,6 +114,15 @@ export class DashboardComponent implements OnInit {
         delta: delta('cumplimiento'),
         subirEsBueno: true,
         ayuda: 'OT recibidas en el período ya entregadas',
+      },
+      {
+        titulo: 'Entregas a tiempo',
+        valor: a.puntualidad == null ? '—' : `${a.puntualidad.toFixed(0)} %`,
+        delta: delta('puntualidad'),
+        subirEsBueno: true,
+        ayuda: a.entregasConFecha
+          ? `${a.entregasConFecha} entrega(s) con fecha prometida`
+          : 'Ninguna entrega con fecha estimada en el período',
       },
       {
         titulo: 'Reaperturas (retrabajo)',

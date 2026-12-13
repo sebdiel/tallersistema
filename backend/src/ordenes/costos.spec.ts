@@ -27,7 +27,9 @@ describe('RN-15 cálculo automático de costos de la OT', () => {
   });
 
   it('redondea a centavos (evita errores de punto flotante)', () => {
-    const t = calcularTotales({ repuestos: [{ cantidad: 3, precioUnitario: 0.1 }] });
+    const t = calcularTotales({
+      repuestos: [{ cantidad: 3, precioUnitario: 0.1 }],
+    });
     expect(t.total).toBe(0.3);
   });
 

@@ -16,7 +16,10 @@ export enum EstadoOrden {
 
 export const TRANSICIONES: Record<EstadoOrden, EstadoOrden[]> = {
   [EstadoOrden.RECIBIDO]: [EstadoOrden.EN_DIAGNOSTICO, EstadoOrden.CANCELADO],
-  [EstadoOrden.EN_DIAGNOSTICO]: [EstadoOrden.EN_REPARACION, EstadoOrden.CANCELADO],
+  [EstadoOrden.EN_DIAGNOSTICO]: [
+    EstadoOrden.EN_REPARACION,
+    EstadoOrden.CANCELADO,
+  ],
   [EstadoOrden.EN_REPARACION]: [EstadoOrden.TERMINADO, EstadoOrden.CANCELADO],
   [EstadoOrden.TERMINADO]: [EstadoOrden.ENTREGADO, EstadoOrden.EN_REPARACION],
   [EstadoOrden.ENTREGADO]: [],
@@ -56,7 +59,10 @@ export interface OrdenParaTransicion {
  * o `null` si se puede realizar.
  */
 /** RN-30: etapas sin cobro (no se reciben adelantos); el pago se habilita desde En trabajo. */
-export const ESTADOS_ADELANTO: EstadoOrden[] = [EstadoOrden.RECIBIDO, EstadoOrden.EN_DIAGNOSTICO];
+export const ESTADOS_ADELANTO: EstadoOrden[] = [
+  EstadoOrden.RECIBIDO,
+  EstadoOrden.EN_DIAGNOSTICO,
+];
 
 export function validarTransicion(
   orden: OrdenParaTransicion,
@@ -65,22 +71,30 @@ export function validarTransicion(
 ): string | null {
   // RN-08: solo transiciones definidas en la máquina de estados.
   const directo = orden.tipoAtencion === 'DIRECTO';
-  const saltoDirecto = directo && orden.estado === EstadoOrden.RECIBIDO && destino === EstadoOrden.EN_REPARACION;
+  const saltoDirecto =
+    directo &&
+    orden.estado === EstadoOrden.RECIBIDO &&
+    destino === EstadoOrden.EN_REPARACION;
   if (!TRANSICIONES[orden.estado].includes(destino) && !saltoDirecto) {
     return `No se puede pasar de ${orden.estado} a ${destino}`;
   }
 
   // RN-30: órdenes antiguas con adelanto mayor al total no se cierran con sobrepago.
-  if ((destino === EstadoOrden.TERMINADO || destino === EstadoOrden.ENTREGADO) && (orden.saldo ?? 0) < -0.001) {
+  if (
+    (destino === EstadoOrden.TERMINADO || destino === EstadoOrden.ENTREGADO) &&
+    (orden.saldo ?? 0) < -0.001
+  ) {
     return `El cliente pagó Bs ${(-(orden.saldo ?? 0)).toFixed(2)} de más. Anule el adelanto y registre el monto correcto`;
   }
 
   switch (destino) {
     case EstadoOrden.EN_DIAGNOSTICO:
-      if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el diagnóstico';
+      if (!orden.mecanicoId)
+        return 'Asigne un mecánico antes de iniciar el diagnóstico';
       break;
     case EstadoOrden.EN_REPARACION:
-      if (!orden.mecanicoId) return 'Asigne un mecánico antes de iniciar el trabajo';
+      if (!orden.mecanicoId)
+        return 'Asigne un mecánico antes de iniciar el trabajo';
       // RN-09: no se repara sin diagnóstico documentado.
       if (!directo && !orden.diagnostico?.trim()) {
         return 'Registre el diagnóstico antes de iniciar la reparación';
@@ -114,7 +128,10 @@ export function validarTransicion(
   }
 
   // Reabrir una orden terminada exige explicar por qué.
-  if (orden.estado === EstadoOrden.TERMINADO && destino === EstadoOrden.EN_REPARACION) {
+  if (
+    orden.estado === EstadoOrden.TERMINADO &&
+    destino === EstadoOrden.EN_REPARACION
+  ) {
     if (!comentario?.trim()) return 'Indique el motivo para reabrir la orden';
   }
   return null;

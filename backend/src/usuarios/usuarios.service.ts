@@ -24,11 +24,16 @@ export class UsuariosService {
 
   /** Perfil + estado de la suscripción del taller (para el aviso de vencimiento). */
   async perfil(id: string) {
-    const u = await this.repo.findOne({ where: { id }, relations: { taller: true } });
+    const u = await this.repo.findOne({
+      where: { id },
+      relations: { taller: true },
+    });
     if (!u) return null;
     return {
       ...u,
-      taller: u.taller ? { ...u.taller, suscripcion: estadoSuscripcion(u.taller) } : null,
+      taller: u.taller
+        ? { ...u.taller, suscripcion: estadoSuscripcion(u.taller) }
+        : null,
     };
   }
 
@@ -67,8 +72,13 @@ export class UsuariosService {
 
     // Un admin no puede quitarse a sí mismo el rol ni desactivarse:
     // dejaría al taller sin nadie que pueda administrarlo.
-    if (id === user.id && (dto.activo === false || (dto.rol && dto.rol !== usuario.rol))) {
-      throw new BadRequestException('No puede desactivarse ni cambiar su propio rol');
+    if (
+      id === user.id &&
+      (dto.activo === false || (dto.rol && dto.rol !== usuario.rol))
+    ) {
+      throw new BadRequestException(
+        'No puede desactivarse ni cambiar su propio rol',
+      );
     }
 
     if (dto.email) {

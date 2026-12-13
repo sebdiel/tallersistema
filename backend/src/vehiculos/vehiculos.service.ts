@@ -19,7 +19,8 @@ export class VehiculosService {
   constructor(
     @InjectRepository(Vehiculo) private readonly repo: Repository<Vehiculo>,
     @InjectRepository(Cliente) private readonly clientes: Repository<Cliente>,
-    @InjectRepository(OrdenTrabajo) private readonly ordenes: Repository<OrdenTrabajo>,
+    @InjectRepository(OrdenTrabajo)
+    private readonly ordenes: Repository<OrdenTrabajo>,
   ) {}
 
   /** HU-07: búsqueda por placa, marca, modelo o datos del propietario. */
@@ -82,7 +83,10 @@ export class VehiculosService {
     if (dto.placa && dto.placa !== vehiculo.placa) {
       await this.verificarPlacaLibre(vehiculo.tallerId, dto.placa);
     }
-    if (dto.kilometraje !== undefined && dto.kilometraje < vehiculo.kilometraje) {
+    if (
+      dto.kilometraje !== undefined &&
+      dto.kilometraje < vehiculo.kilometraje
+    ) {
       throw new BadRequestException(
         `El kilometraje no puede ser menor al registrado (${vehiculo.kilometraje} km)`,
       );

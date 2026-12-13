@@ -3,11 +3,13 @@ import { DataSource } from 'typeorm';
 
 /** Las fechas del dashboard se interpretan en hora de Bolivia. */
 const TZ = 'America/La_Paz';
-const DIA = (col: string) => `(${col} AT TIME ZONE '${TZ}')::date BETWEEN $2::date AND $3::date`;
+const DIA = (col: string) =>
+  `(${col} AT TIME ZONE '${TZ}')::date BETWEEN $2::date AND $3::date`;
 const MAX_DIAS = 366;
 
 const num = (v: unknown) => (v == null ? 0 : Math.round(Number(v) * 100) / 100);
-const numONull = (v: unknown) => (v == null ? null : Math.round(Number(v) * 10) / 10);
+const numONull = (v: unknown) =>
+  v == null ? null : Math.round(Number(v) * 10) / 10;
 
 export interface ResumenPeriodo {
   ingresos: number;
@@ -25,6 +27,9 @@ export interface ResumenPeriodo {
   horasEnTaller: number | null;
   tasaReapertura: number;
   cumplimiento: number;
+  /** % de entregas hechas hasta la fecha estimada (de las que tenían fecha). */
+  puntualidad: number | null;
+  entregasConFecha: number;
 }
 
 /**
@@ -40,8 +45,12 @@ export class DashboardService {
 
   async kpis(tallerId: string, desde: string, hasta: string) {
     const dias = diasEntre(desde, hasta);
-    if (dias < 1) throw new BadRequestException('La fecha "desde" debe ser anterior a "hasta"');
-    if (dias > MAX_DIAS) throw new BadRequestException(`El rango máximo es de ${MAX_DIAS} días`);
+    if (dias < 1)
+      throw new BadRequestException(
+        'La fecha "desde" debe ser anterior a "hasta"',
+      );
+    if (dias > MAX_DIAS)
+      throw new BadRequestException(`El rango máximo es de ${MAX_DIAS} días`);
 
     // Período anterior de igual duración, para comparar (Δ en los indicadores).
     const antHasta = sumarDias(desde, -1);
@@ -61,6 +70,8 @@ export class DashboardService {
       marcas,
       inventario,
       cuentasPorCobrar,
+      inventarioPorCategoria,
+      tiposAtencion,
     ] = await Promise.all([
       this.resumen(tallerId, desde, hasta),
       this.resumen(tallerId, antDesde, antHasta),
@@ -167,14 +178,52 @@ export class DashboardService {
          SELECT * FROM t WHERE saldo > 0.009 ORDER BY saldo DESC`,
         [tallerId],
       ),
+      // Stock por categoría: existencias, valor y lo vendido en el período.
+      this.db.query(
+        `SELECT r.categoria,
+                COUNT(*) AS productos,
+                COALESCE(SUM(r.stock), 0) AS unidades,
+                COALESCE(SUM(r.stock * r.precio_compra), 0) AS valor,
+                COUNT(*) FILTER (WHERE r.stock_minimo > 0 AND r.stock <= r.stock_minimo) AS bajo_minimo,
+                COALESCE((SELECT SUM(x.cantidad * x.precio_unitario)
+                            FROM orden_repuestos x
+                            JOIN repuestos rx ON rx.id = x.repuesto_id
+                            JOIN ordenes_trabajo o ON o.id = x.orden_id
+                           WHERE o.taller_id = $1 AND rx.categoria = r.categoria
+                             AND ${DIA('x.created_at')}), 0) AS vendido
+           FROM repuestos r
+          WHERE r.taller_id = $1 AND r.activo
+          GROUP BY r.categoria
+          ORDER BY valor DESC`,
+        p,
+      ),
+      // Órdenes recibidas por tipo de atención (servicio directo / revisión de falla).
+      this.db.query(
+        `SELECT tipo_atencion AS tipo, COUNT(*) AS ordenes,
+                AVG(EXTRACT(EPOCH FROM fecha_terminado - fecha_ingreso))
+                  FILTER (WHERE fecha_terminado IS NOT NULL) / 3600 AS horas
+           FROM ordenes_trabajo
+          WHERE taller_id = $1 AND ${DIA('fecha_ingreso')}
+          GROUP BY tipo_atencion`,
+        p,
+      ),
     ]);
 
     const [inv] = inventario;
     return {
-      periodo: { desde, hasta, dias, anteriorDesde: antDesde, anteriorHasta: antHasta },
+      periodo: {
+        desde,
+        hasta,
+        dias,
+        anteriorDesde: antDesde,
+        anteriorHasta: antHasta,
+      },
       resumen,
       anterior,
-      ingresosPorDia: ingresosPorDia.map((r: any) => ({ dia: r.dia, monto: num(r.monto) })),
+      ingresosPorDia: ingresosPorDia.map((r: any) => ({
+        dia: r.dia,
+        monto: num(r.monto),
+      })),
       ingresosPorMetodo: ingresosPorMetodo.map((r: any) => ({
         metodo: r.metodo,
         cantidad: Number(r.cantidad),
@@ -199,7 +248,10 @@ export class DashboardService {
           cantidad: num(r.cantidad),
           monto: num(r.monto),
           // Días que alcanza el stock actual al ritmo de consumo del período.
-          coberturaDias: consumoDiario > 0 ? Math.floor(Number(r.stock) / consumoDiario) : null,
+          coberturaDias:
+            consumoDiario > 0
+              ? Math.floor(Number(r.stock) / consumoDiario)
+              : null,
         };
       }),
       serviciosFrecuentes: serviciosFrecuentes.map((r: any) => ({
@@ -214,15 +266,36 @@ export class DashboardService {
         horasPromedio: numONull(r.horas),
         manoObra: num(r.mano_obra),
       })),
-      marcas: marcas.map((r: any) => ({ marca: r.marca, ordenes: Number(r.ordenes) })),
+      marcas: marcas.map((r: any) => ({
+        marca: r.marca,
+        ordenes: Number(r.ordenes),
+      })),
       inventario: {
         valor: num(inv.valor),
         total: Number(inv.total),
         bajoMinimo: Number(inv.bajo_minimo),
         sinMovimiento: Number(inv.sin_movimiento),
       },
+      inventarioPorCategoria: inventarioPorCategoria.map((r: any) => ({
+        categoria: r.categoria,
+        productos: Number(r.productos),
+        unidades: num(r.unidades),
+        valor: num(r.valor),
+        bajoMinimo: Number(r.bajo_minimo),
+        vendido: num(r.vendido),
+      })),
+      tiposAtencion: tiposAtencion.map((r: any) => ({
+        tipo: r.tipo,
+        ordenes: Number(r.ordenes),
+        horasPromedio: numONull(r.horas),
+      })),
       cuentasPorCobrar: {
-        monto: num(cuentasPorCobrar.reduce((s: number, r: any) => s + Number(r.saldo), 0)),
+        monto: num(
+          cuentasPorCobrar.reduce(
+            (s: number, r: any) => s + Number(r.saldo),
+            0,
+          ),
+        ),
         ordenes: cuentasPorCobrar.length,
         detalle: cuentasPorCobrar.slice(0, 10).map((r: any) => ({
           id: r.id,
@@ -237,10 +310,14 @@ export class DashboardService {
   }
 
   /** Indicadores principales de un período (se calcula también para el anterior). */
-  private async resumen(tallerId: string, desde: string, hasta: string): Promise<ResumenPeriodo> {
+  private async resumen(
+    tallerId: string,
+    desde: string,
+    hasta: string,
+  ): Promise<ResumenPeriodo> {
     const [r] = await this.db.query(
       `WITH entregadas AS (
-         SELECT o.id, o.descuento, o.fecha_ingreso, o.fecha_entrega
+         SELECT o.id, o.descuento, o.fecha_ingreso, o.fecha_entrega, o.fecha_entrega_estimada
            FROM ordenes_trabajo o
           WHERE o.taller_id = $1 AND o.estado = 'ENTREGADO' AND ${DIA('o.fecha_entrega')}
        ), rep AS (
@@ -272,6 +349,9 @@ export class DashboardService {
          (SELECT COALESCE(SUM(margen), 0) FROM rep) + (SELECT COALESCE(SUM(margen), 0) FROM ext) AS margen_repuestos,
          (SELECT COALESCE(SUM(monto), 0) FROM mo) AS mano_obra,
          (SELECT AVG(EXTRACT(EPOCH FROM fecha_entrega - fecha_ingreso)) / 3600 FROM entregadas) AS horas_en_taller,
+         (SELECT COUNT(*) FROM entregadas WHERE fecha_entrega_estimada IS NOT NULL) AS con_fecha,
+         (SELECT COUNT(*) FROM entregadas WHERE fecha_entrega_estimada IS NOT NULL
+             AND (fecha_entrega AT TIME ZONE '${TZ}')::date <= fecha_entrega_estimada) AS a_tiempo,
          (SELECT COUNT(*) FROM ordenes_trabajo
            WHERE taller_id = $1 AND ${DIA('fecha_ingreso')}) AS recibidas,
          (SELECT COUNT(*) FROM ordenes_trabajo
@@ -296,6 +376,7 @@ export class DashboardService {
     const recibidas = Number(r.recibidas);
     const terminadas = Number(r.terminadas);
     const reaperturas = Number(r.reaperturas);
+    const conFecha = Number(r.con_fecha);
     return {
       ingresos: num(r.ingresos),
       cobros: Number(r.cobros),
@@ -313,7 +394,12 @@ export class DashboardService {
       // Calidad: % de trabajos que hubo que reabrir tras darlos por terminados.
       tasaReapertura: terminadas ? num((reaperturas / terminadas) * 100) : 0,
       // Cumplimiento: % de las OT recibidas en el período que ya se entregaron.
-      cumplimiento: recibidas ? num((Number(r.recibidas_entregadas) / recibidas) * 100) : 0,
+      cumplimiento: recibidas
+        ? num((Number(r.recibidas_entregadas) / recibidas) * 100)
+        : 0,
+      // Puntualidad: entregas hechas hasta la fecha prometida al cliente.
+      puntualidad: conFecha ? num((Number(r.a_tiempo) / conFecha) * 100) : null,
+      entregasConFecha: conFecha,
     };
   }
 }

@@ -26,14 +26,28 @@ export class Taller extends BaseEntity {
   nit: string | null;
 
   /** Persona de contacto para cobros y soporte. */
-  @Column({ name: 'contacto_nombre', type: 'varchar', length: 120, nullable: true })
+  @Column({
+    name: 'contacto_nombre',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
   contactoNombre: string | null;
 
   /** Último día pagado (AAAA-MM-DD). Nuevos talleres: 15 días de prueba. */
-  @Column({ name: 'vigente_hasta', type: 'date', default: () => "(CURRENT_DATE + 15)" })
+  @Column({
+    name: 'vigente_hasta',
+    type: 'date',
+    default: () => '(CURRENT_DATE + 15)',
+  })
   vigenteHasta: string;
 
-  @Column({ name: 'motivo_suspension', type: 'varchar', length: 200, nullable: true })
+  @Column({
+    name: 'motivo_suspension',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
   motivoSuspension: string | null;
 
   @Column({ type: 'text', nullable: true })

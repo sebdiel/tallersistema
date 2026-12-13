@@ -51,6 +51,21 @@ describe('Pantalla de recepción', () => {
     expect(html().querySelector('.resumen-nuevo')?.textContent).toContain('Cliente de prueba');
   });
 
+  it('muestra los vehículos solo al tocar el buscador o al escribir', async () => {
+    const corolla = { id: 'v1', placa: '1001TST', marca: 'Toyota', modelo: 'Corolla', cliente: { nombre: 'Ana' } } as Vehiculo;
+    datos.buscarVehiculos.and.resolveTo([corolla]);
+    fixture.componentInstance.vehiculos.set([corolla]); await render();
+    const input = html().querySelector<HTMLInputElement>('input.buscador')!;
+    expect(html().textContent).not.toContain('1001TST');
+    input.dispatchEvent(new Event('focus')); await render();
+    expect(html().textContent).toContain('1001TST');
+    input.dispatchEvent(new Event('blur')); await render();
+    expect(html().textContent).not.toContain('1001TST');
+    await escribir('input.buscador', '1001');
+    expect(datos.buscarVehiculos).toHaveBeenCalledWith('1001');
+    expect(html().textContent).toContain('1001TST');
+  });
+
   it('al cancelar el alta inicial vuelve a buscar vehículos registrados', async () => {
     await fixture.componentInstance.cambiarANuevo(); await render();
     boton('Cancelar').click(); await render();

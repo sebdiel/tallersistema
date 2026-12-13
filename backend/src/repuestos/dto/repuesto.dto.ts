@@ -12,7 +12,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { UNIDADES } from '../repuesto.entity';
+import { CATEGORIAS, UNIDADES } from '../repuesto.entity';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || null : value;
@@ -20,8 +20,12 @@ const trim = ({ value }: { value: unknown }) =>
 const cantidad = { maxDecimalPlaces: 2 };
 
 export class CreateRepuestoDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
-  @Matches(/^[0-9A-Z._-]{2,30}$/, { message: 'Código inválido (letras, números, - . _)' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @Matches(/^[0-9A-Z._-]{2,30}$/, {
+    message: 'Código inválido (letras, números, - . _)',
+  })
   codigo: string;
 
   @Transform(trim)
@@ -47,6 +51,10 @@ export class CreateRepuestoDto {
   @IsString()
   @MaxLength(80)
   modeloVehiculo?: string | null;
+
+  @IsOptional()
+  @IsIn(CATEGORIAS, { message: 'Categoría inválida' })
+  categoria?: string;
 
   @IsOptional()
   @IsIn(UNIDADES)
@@ -85,7 +93,9 @@ export class CreateRepuestoDto {
 }
 
 /** El stock no se edita directamente: solo con entradas o ajustes. */
-export class UpdateRepuestoDto extends PartialType(OmitType(CreateRepuestoDto, ['stock'] as const)) {
+export class UpdateRepuestoDto extends PartialType(
+  OmitType(CreateRepuestoDto, ['stock'] as const),
+) {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;

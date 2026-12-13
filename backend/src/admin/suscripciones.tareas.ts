@@ -24,7 +24,9 @@ export class SuscripcionesTareas implements OnApplicationBootstrap {
 
   onApplicationBootstrap() {
     // Al desplegar o reiniciar, no esperar al día siguiente.
-    this.revisarVencimientos().catch((e) => this.logger.error('Revisión inicial', e));
+    this.revisarVencimientos().catch((e) =>
+      this.logger.error('Revisión inicial', e),
+    );
   }
 
   @Cron('0 7 * * *', { timeZone: 'America/La_Paz' })
@@ -37,8 +39,15 @@ export class SuscripcionesTareas implements OnApplicationBootstrap {
         await this.alertas
           .createQueryBuilder()
           .insert()
-          .values({ tallerId: t.id, tipo: TipoAlerta.SUSCRIPCION, referenciaId: t.id, mensaje: s.mensaje! })
-          .orUpdate(['mensaje'], ['tipo', 'referencia_id'], { indexPredicate: 'resuelta = false' })
+          .values({
+            tallerId: t.id,
+            tipo: TipoAlerta.SUSCRIPCION,
+            referenciaId: t.id,
+            mensaje: s.mensaje!,
+          })
+          .orUpdate(['mensaje'], ['tipo', 'referencia_id'], {
+            indexPredicate: 'resuelta = false',
+          })
           .execute();
         avisos++;
       } else {
@@ -48,7 +57,9 @@ export class SuscripcionesTareas implements OnApplicationBootstrap {
         );
       }
     }
-    this.logger.log(`Vencimientos revisados: ${talleres.length} talleres, ${avisos} aviso(s)`);
+    this.logger.log(
+      `Vencimientos revisados: ${talleres.length} talleres, ${avisos} aviso(s)`,
+    );
     return { talleres: talleres.length, avisos };
   }
 }

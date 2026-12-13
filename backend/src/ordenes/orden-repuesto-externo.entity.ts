@@ -1,4 +1,11 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
 import { numeric } from '../common/utils/numeric.transformer';
 import { OrdenTrabajo } from './orden.entity';
 
@@ -32,18 +39,36 @@ export class OrdenRepuestoExterno {
   origen: OrigenRepuestoExterno;
 
   /** Lo que pagó el taller por unidad (solo TALLER, para conocer la ganancia). */
-  @Column({ name: 'costo_unitario', type: 'numeric', precision: 10, scale: 2, nullable: true, transformer: numeric })
+  @Column({
+    name: 'costo_unitario',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    transformer: numeric,
+  })
   costoUnitario: number | null;
 
   /** Lo que se cobra al cliente por unidad (0 si lo trajo el cliente). */
-  @Column({ name: 'precio_unitario', type: 'numeric', precision: 10, scale: 2, transformer: numeric })
+  @Column({
+    name: 'precio_unitario',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: numeric,
+  })
   precioUnitario: number;
 
   @Column({ name: 'usuario_id', type: 'uuid' })
   usuarioId: string;
 
   /** RN-29: por qué se cambió el precio después de aprobado el presupuesto. */
-  @Column({ name: 'motivo_cambio', type: 'varchar', length: 200, nullable: true })
+  @Column({
+    name: 'motivo_cambio',
+    type: 'varchar',
+    length: 200,
+    nullable: true,
+  })
   motivoCambio: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

@@ -129,7 +129,7 @@
           <dt>Motivo de ingreso</dt>
           <dd>{{ o.problemaReportado }}</dd>
           <dt>Entrega</dt>
-          <dd>
+          <dd id="entrega">
             @if (editable()) {
               <input type="date" class="fecha-entrega" [value]="o.fechaEntregaEstimada ?? ''" [disabled]="procesando()"
                 (change)="cambiarEntrega($any($event.target).value)" />
@@ -221,12 +221,16 @@
                 <td>
                   {{ l.repuesto?.nombre }}
                   <div class="item-sub">{{ l.repuesto?.codigo }}</div>
+                  @if (l.motivoCambio) {
+                    <div class="item-sub">Cambio: {{ l.motivoCambio }}</div>
+                  }
                 </td>
                 <td class="num">{{ l.cantidad }} {{ l.repuesto?.unidad?.toLowerCase() }}</td>
                 <td class="num">{{ l.precioUnitario | number: '1.2-2' }}</td>
                 <td class="num">{{ l.cantidad * l.precioUnitario | number: '1.2-2' }}</td>
                 @if (conRepuestos()) {
                   <td class="num">
+                    <button class="btn-icono" [disabled]="procesando()" (click)="editarRepuesto(l)" title="Cambiar cantidad o precio" aria-label="Editar"><app-icono nombre="editar" /></button>
                     <button class="btn-icono peligro" [disabled]="procesando()" (click)="quitar(l)" title="Quitar" aria-label="Quitar"><app-icono nombre="quitar" /></button>
                   </td>
                 }
@@ -242,6 +246,34 @@
         </table>
       } @else {
         <p class="item-sub">No hay repuestos registrados.</p>
+      }
+
+      @if (editando()?.tipo === 'rep') {
+        <div class="modal-velo" (click)="editando.set(null)">
+          <div class="modal-form" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-form-cab">
+              <h2><app-icono nombre="editar" /> Editar {{ ed.descripcion }}</h2>
+              <button type="button" class="cerrar" (click)="editando.set(null)" aria-label="Cerrar"><app-icono nombre="quitar" /></button>
+            </div>
+            @if (error()) {
+              <div class="alerta alerta-error">{{ error() }}</div>
+            }
+          <div class="grid-2">
+            <div class="campo">
+              <label for="erc">Cantidad</label>
+              <input id="erc" type="number" min="0.01" step="1" inputmode="decimal" [(ngModel)]="ed.cantidad" />
+            </div>
+            <div class="campo">
+              <label for="erp">Precio unitario (Bs)</label>
+              <input id="erp" type="number" min="0" step="0.5" inputmode="decimal" [(ngModel)]="ed.precio" />
+            </div>
+          </div>
+          <div class="acciones">
+            <button class="btn btn-sec" (click)="editando.set(null)">Volver</button>
+            <button class="btn" [disabled]="procesando()" (click)="guardarEdicion()">Guardar cambio</button>
+          </div>
+          </div>
+        </div>
       }
 
       @if (conRepuestos() && sugeridosPendientes().length) {
@@ -283,9 +315,6 @@
               <th class="num">Cant.</th>
               <th class="num">P. unit.</th>
               <th class="num">Subtotal</th>
-              @if (costosEditables()) {
-                <th></th>
-              }
             </tr>
           </thead>
           <tbody>
@@ -310,12 +339,6 @@
                 <td class="num">{{ l.cantidad }}</td>
                 <td class="num">{{ l.precioUnitario | number: '1.2-2' }}</td>
                 <td class="num">{{ l.cantidad * l.precioUnitario | number: '1.2-2' }}</td>
-                @if (costosEditables()) {
-                  <td class="num">
-                    <button class="btn-icono" [disabled]="procesando()" (click)="editarExterno(l)" title="Cambiar precio o cantidad" aria-label="Editar"><app-icono nombre="editar" /></button>
-                    <button class="btn-icono peligro" [disabled]="procesando()" (click)="quitarExterno(l)" title="Quitar" aria-label="Quitar"><app-icono nombre="quitar" /></button>
-                  </td>
-                }
               </tr>
             }
           </tbody>
@@ -331,8 +354,15 @@
       }
 
       @if (editando()?.tipo === 'ext') {
-        <div class="editor">
-          <strong>Cambiar: {{ ed.descripcion }}</strong>
+        <div class="modal-velo" (click)="editando.set(null)">
+          <div class="modal-form" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-form-cab">
+              <h2><app-icono nombre="editar" /> Cambiar: {{ ed.descripcion }}</h2>
+              <button type="button" class="cerrar" (click)="editando.set(null)" aria-label="Cerrar"><app-icono nombre="quitar" /></button>
+            </div>
+            @if (error()) {
+              <div class="alerta alerta-error">{{ error() }}</div>
+            }
           <div class="grid-2">
             <div class="campo">
               <label for="edc">Cantidad</label>
@@ -356,6 +386,7 @@
           <div class="acciones">
             <button class="btn btn-sec" (click)="editando.set(null)">Volver</button>
             <button class="btn" [disabled]="procesando()" (click)="guardarEdicion()">Guardar cambio</button>
+          </div>
           </div>
         </div>
       }
@@ -410,8 +441,15 @@
       }
 
       @if (editando()?.tipo === 'mo') {
-        <div class="editor">
-          <strong>Editar servicio</strong>
+        <div class="modal-velo" (click)="editando.set(null)">
+          <div class="modal-form" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-form-cab">
+              <h2><app-icono nombre="editar" /> Editar servicio</h2>
+              <button type="button" class="cerrar" (click)="editando.set(null)" aria-label="Cerrar"><app-icono nombre="quitar" /></button>
+            </div>
+            @if (error()) {
+              <div class="alerta alerta-error">{{ error() }}</div>
+            }
           <div class="grid-2">
             <div class="campo">
               <label for="emd">Descripción</label>
@@ -430,6 +468,7 @@
             <button class="btn btn-sec" (click)="editando.set(null)">Volver</button>
             <button class="btn" [disabled]="procesando()" (click)="guardarEdicion()">Guardar cambio</button>
           </div>
+          </div>
         </div>
       }
 
@@ -443,7 +482,7 @@
     <!-- HU-19 / HU-21: costos y pagos -->
     @if (totales(); as t) {
       @if (o.estado !== 'RECIBIDO' || o.pagos?.length) {
-      <section class="card">
+      <section class="card" id="pagos">
         <h2>{{ o.estado === 'RECIBIDO' ? 'Adelanto del cliente' : presupuestando() ? 'Presupuesto' : 'Costo y pagos' }}</h2>
         @if (o.estado === 'RECIBIDO') {
           <p class="item-sub" style="margin-top: 0">Si el cliente deja dinero a cuenta al dejar el vehículo, regístrelo aquí.</p>

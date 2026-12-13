@@ -9,7 +9,11 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import {
   AgregarManoObraDto,
@@ -22,6 +26,7 @@ import {
   DescuentoDto,
   EditarManoObraDto,
   EditarRepuestoExternoDto,
+  EditarRepuestoOrdenDto,
   FiltroOrdenesDto,
   RegistrarPagoDto,
   UpdateOrdenDto,
@@ -34,7 +39,10 @@ export class OrdenesController {
   constructor(private readonly service: OrdenesService) {}
 
   @Get()
-  listar(@CurrentUser() user: UsuarioActual, @Query() filtro: FiltroOrdenesDto) {
+  listar(
+    @CurrentUser() user: UsuarioActual,
+    @Query() filtro: FiltroOrdenesDto,
+  ) {
     return this.service.listar(user, filtro);
   }
 
@@ -44,7 +52,10 @@ export class OrdenesController {
   }
 
   @Get(':id')
-  obtener(@CurrentUser() user: UsuarioActual, @Param('id', ParseUUIDPipe) id: string) {
+  obtener(
+    @CurrentUser() user: UsuarioActual,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.service.obtener(user, id);
   }
 
@@ -96,6 +107,16 @@ export class OrdenesController {
     @Param('lineaId', ParseUUIDPipe) lineaId: string,
   ) {
     return this.service.quitarRepuesto(user, id, lineaId);
+  }
+
+  @Patch(':id/repuestos/:lineaId')
+  editarRepuesto(
+    @CurrentUser() user: UsuarioActual,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('lineaId', ParseUUIDPipe) lineaId: string,
+    @Body() dto: EditarRepuestoOrdenDto,
+  ) {
+    return this.service.editarRepuesto(user, id, lineaId, dto);
   }
 
   @Post(':id/externos')

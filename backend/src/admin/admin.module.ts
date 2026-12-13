@@ -9,7 +9,9 @@ import { PagoSuscripcion } from './pago-suscripcion.entity';
 import { SuscripcionesTareas } from './suscripciones.tareas';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Taller, Usuario, PagoSuscripcion, Alerta])],
+  imports: [
+    TypeOrmModule.forFeature([Taller, Usuario, PagoSuscripcion, Alerta]),
+  ],
   controllers: [AdminController],
   providers: [AdminService, SuscripcionesTareas],
 })

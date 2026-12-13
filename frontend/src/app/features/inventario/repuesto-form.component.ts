@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { RepuestosApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
-import { UNIDADES } from '../../core/models';
+import { CATEGORIAS, UNIDADES } from '../../core/models';
 
 /** HU-12: registrar / editar repuesto (solo administrador, requiere conexión). */
 @Component({
@@ -32,6 +32,14 @@ import { UNIDADES } from '../../core/models';
           <div class="campo">
             <label for="marca">Marca del repuesto</label>
             <input id="marca" formControlName="marca" maxlength="60" placeholder="Ej.: Bosch, Denso" />
+          </div>
+          <div class="campo">
+            <label for="categoria">Categoría</label>
+            <select id="categoria" formControlName="categoria">
+              @for (c of categorias; track c.valor) {
+                <option [value]="c.valor">{{ c.texto }}</option>
+              }
+            </select>
           </div>
           <div class="campo">
             <label for="unidad">Unidad</label>
@@ -88,6 +96,7 @@ export class RepuestoFormComponent implements OnInit {
 
   readonly id = input<string>();
   readonly unidades = UNIDADES;
+  readonly categorias = CATEGORIAS;
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -97,6 +106,7 @@ export class RepuestoFormComponent implements OnInit {
     marca: [''],
     marcaVehiculo: ['', Validators.maxLength(60)],
     modeloVehiculo: ['', Validators.maxLength(80)],
+    categoria: ['OTROS'],
     unidad: ['UNIDAD'],
     stock: [0, Validators.min(0)],
     stockMinimo: [0, Validators.min(0)],
@@ -111,7 +121,7 @@ export class RepuestoFormComponent implements OnInit {
     this.api.detalle(id).subscribe({
       next: ({ repuesto: r }) =>
         this.form.patchValue({ ...r, marca: r.marca ?? '', marcaVehiculo: r.marcaVehiculo ?? '',
-          modeloVehiculo: r.modeloVehiculo ?? '', ubicacion: r.ubicacion ?? '' }),
+          modeloVehiculo: r.modeloVehiculo ?? '', ubicacion: r.ubicacion ?? '', categoria: r.categoria ?? 'OTROS' }),
       error: (err) => this.error.set(mensajeError(err)),
     });
   }

@@ -56,7 +56,8 @@ export class AdminService {
     private readonly config: ConfigService,
     @InjectRepository(Taller) private readonly talleres: Repository<Taller>,
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
-    @InjectRepository(PagoSuscripcion) private readonly pagos: Repository<PagoSuscripcion>,
+    @InjectRepository(PagoSuscripcion)
+    private readonly pagos: Repository<PagoSuscripcion>,
     @InjectRepository(Alerta) private readonly alertas: Repository<Alerta>,
   ) {}
 
@@ -89,14 +90,23 @@ export class AdminService {
       ot30d: Number(f.ot_30d),
       ultimaActividad: f.ultima_actividad,
       createdAt: f.created_at,
-      suscripcion: estadoSuscripcion({ activo: f.activo, vigenteHasta: f.vigente_hasta }),
+      suscripcion: estadoSuscripcion({
+        activo: f.activo,
+        vigenteHasta: f.vigente_hasta,
+      }),
     }));
   }
 
   /** HU-28: panel global. */
   async resumen() {
     const talleres = await this.listarTalleres();
-    const porEstado = { ACTIVA: 0, POR_VENCER: 0, EN_GRACIA: 0, VENCIDA: 0, SUSPENDIDA: 0 };
+    const porEstado = {
+      ACTIVA: 0,
+      POR_VENCER: 0,
+      EN_GRACIA: 0,
+      VENCIDA: 0,
+      SUSPENDIDA: 0,
+    };
     for (const t of talleres) porEstado[t.suscripcion.estado]++;
     const habilitados = talleres.filter((t) => t.suscripcion.habilitado).length;
 
@@ -128,12 +138,18 @@ export class AdminService {
         mes: Number(ingresos.mes),
         mesAnterior: Number(ingresos.mes_anterior),
         total: Number(ingresos.total),
-        porMes: porMes.map((r: any) => ({ mes: r.mes, monto: Number(r.monto), pagos: Number(r.pagos) })),
+        porMes: porMes.map((r: any) => ({
+          mes: r.mes,
+          monto: Number(r.monto),
+          pagos: Number(r.pagos),
+        })),
       },
       // Lo que requiere gestión de cobranza, lo más urgente primero.
       atencion: talleres
         .filter((t) => t.suscripcion.estado !== 'ACTIVA')
-        .sort((a, b) => a.suscripcion.diasRestantes - b.suscripcion.diasRestantes),
+        .sort(
+          (a, b) => a.suscripcion.diasRestantes - b.suscripcion.diasRestantes,
+        ),
     };
   }
 
@@ -142,7 +158,14 @@ export class AdminService {
     const [usuarios, pagos, [uso]] = await Promise.all([
       this.usuarios.find({
         where: { tallerId: id },
-        select: { id: true, nombre: true, email: true, rol: true, activo: true, createdAt: true },
+        select: {
+          id: true,
+          nombre: true,
+          email: true,
+          rol: true,
+          activo: true,
+          createdAt: true,
+        },
         order: { rol: 'ASC', nombre: 'ASC' },
       }),
       this.pagos.find({
@@ -184,13 +207,18 @@ export class AdminService {
   async crearTaller(dto: CrearTallerDto) {
     const { admin, diasPrueba = DIAS_PRUEBA, ...datos } = dto;
     if (await this.usuarios.exists({ where: { email: admin.email } })) {
-      throw new ConflictException('Ya existe un usuario con el correo del administrador');
+      throw new ConflictException(
+        'Ya existe un usuario con el correo del administrador',
+      );
     }
     const passwordHash = await bcrypt.hash(admin.password, 10);
 
     const id = await this.db.transaction(async (m) => {
       const taller = await m.save(
-        m.create(Taller, { ...datos, vigenteHasta: sumarDias(hoyBolivia(), diasPrueba) }),
+        m.create(Taller, {
+          ...datos,
+          vigenteHasta: sumarDias(hoyBolivia(), diasPrueba),
+        }),
       );
       await m.save(
         m.create(Usuario, {
@@ -213,9 +241,16 @@ export class AdminService {
   }
 
   /** HU-26 / RN-23: el pago extiende la vigencia sin perder días ya pagados. */
-  async registrarPago(user: UsuarioActual, id: string, dto: PagoSuscripcionDto) {
+  async registrarPago(
+    user: UsuarioActual,
+    id: string,
+    dto: PagoSuscripcionDto,
+  ) {
     await this.db.transaction(async (m) => {
-      const taller = await m.findOne(Taller, { where: { id }, lock: { mode: 'pessimistic_write' } });
+      const taller = await m.findOne(Taller, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!taller) throw new NotFoundException('Taller no encontrado');
       const { desde, hasta } = nuevaVigencia(taller.vigenteHasta, dto.meses);
       await m.insert(PagoSuscripcion, {
@@ -240,23 +275,37 @@ export class AdminService {
 
   async suspender(id: string, dto: SuspenderDto) {
     const taller = await this.obtener(id);
-    if (!taller.activo) throw new BadRequestException('El taller ya está suspendido');
-    await this.talleres.update(id, { activo: false, motivoSuspension: dto.motivo });
+    if (!taller.activo)
+      throw new BadRequestException('El taller ya está suspendido');
+    await this.talleres.update(id, {
+      activo: false,
+      motivoSuspension: dto.motivo,
+    });
     return this.detalle(id);
   }
 
   async reactivar(id: string) {
     const taller = await this.obtener(id);
-    if (taller.activo) throw new BadRequestException('El taller ya está activo');
+    if (taller.activo)
+      throw new BadRequestException('El taller ya está activo');
     await this.talleres.update(id, { activo: true, motivoSuspension: null });
     return this.detalle(id);
   }
 
   /** Soporte: el dueño olvidó su contraseña. */
-  async resetPassword(tallerId: string, usuarioId: string, dto: ResetPasswordDto) {
-    const usuario = await this.usuarios.findOne({ where: { id: usuarioId, tallerId } });
-    if (!usuario) throw new NotFoundException('Usuario no encontrado en el taller');
-    await this.usuarios.update(usuarioId, { passwordHash: await bcrypt.hash(dto.password, 10) });
+  async resetPassword(
+    tallerId: string,
+    usuarioId: string,
+    dto: ResetPasswordDto,
+  ) {
+    const usuario = await this.usuarios.findOne({
+      where: { id: usuarioId, tallerId },
+    });
+    if (!usuario)
+      throw new NotFoundException('Usuario no encontrado en el taller');
+    await this.usuarios.update(usuarioId, {
+      passwordHash: await bcrypt.hash(dto.password, 10),
+    });
     return { ok: true };
   }
 

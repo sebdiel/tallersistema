@@ -1,4 +1,11 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Usuario } from '../usuarios/usuario.entity';
 import { EstadoOrden } from './maquina-estados';
 import { OrdenTrabajo } from './orden.entity';
@@ -20,7 +27,12 @@ export class HistorialEstado {
   @JoinColumn({ name: 'orden_id' })
   orden: OrdenTrabajo;
 
-  @Column({ name: 'estado_anterior', type: 'enum', enum: EstadoOrden, nullable: true })
+  @Column({
+    name: 'estado_anterior',
+    type: 'enum',
+    enum: EstadoOrden,
+    nullable: true,
+  })
   estadoAnterior: EstadoOrden | null;
 
   @Column({ name: 'estado_nuevo', type: 'enum', enum: EstadoOrden })

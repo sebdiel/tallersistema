@@ -1,4 +1,11 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+} from 'typeorm';
 import { BaseEntity } from '../common/entities/base.entity';
 import { Taller } from '../talleres/taller.entity';
 import { Vehiculo } from '../vehiculos/vehiculo.entity';

@@ -19,7 +19,9 @@ export class RepuestosExternos1792700000000 implements MigrationInterface {
       CONSTRAINT "FK_orden_repuestos_externos_orden" FOREIGN KEY ("orden_id")
         REFERENCES "ordenes_trabajo"("id") ON DELETE CASCADE
     )`);
-    await queryRunner.query(`CREATE INDEX "IDX_orden_repuestos_externos_orden" ON "orden_repuestos_externos" ("orden_id")`);
+    await queryRunner.query(
+      `CREATE INDEX "IDX_orden_repuestos_externos_orden" ON "orden_repuestos_externos" ("orden_id")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

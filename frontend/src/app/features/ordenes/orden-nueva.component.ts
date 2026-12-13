@@ -72,22 +72,39 @@ const hoyLocal = () => aIso(new Date());
               </div>
               <div>
                 <span class="placa">{{ v.placa }}</span>
-                <button type="button" class="btn btn-sec" style="margin-left: 8px" (click)="vehiculo.set(null)">
+                <button type="button" class="btn btn-sec" style="margin-left: 8px" (click)="cambiarVehiculo()">
                   Cambiar
                 </button>
               </div>
             </div>
           } @else {
-            <input
-              class="buscador"
-              placeholder="Busque por placa, cliente, teléfono o vehículo…"
-              autocapitalize="characters"
-              (input)="buscarVehiculo($any($event.target).value)"
-            />
+            <div class="buscador-desplegable">
+              <input
+                #buscadorVeh
+                class="buscador"
+                placeholder="Busque por placa, cliente, teléfono o vehículo…"
+                autocapitalize="characters"
+                (input)="buscarVehiculo($any($event.target).value)"
+                (focus)="listaAbierta.set(true)"
+                (blur)="listaAbierta.set(false)"
+                (keydown.escape)="$any($event.target).blur()"
+              />
+              <!-- Flecha como en las listas desplegables: abre o cierra la lista. -->
+              <button type="button" class="flecha" aria-label="Mostrar vehículos"
+                [class.abierta]="listaAbierta()"
+                (mousedown)="$event.preventDefault()"
+                (click)="listaAbierta() ? buscadorVeh.blur() : buscadorVeh.focus()">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <!-- La lista aparece solo al tocar el buscador o al escribir. -->
+            @if (listaAbierta() || consulta()) {
             <ul class="lista" style="margin-top: 8px">
               @for (v of vehiculos(); track v.id) {
                 <li>
-                  <button type="button" class="item" style="width: 100%; border: none; font: inherit; cursor: pointer; text-align: left" (click)="elegirVehiculo(v)">
+                  <button type="button" class="item" style="width: 100%; border: none; font: inherit; cursor: pointer; text-align: left" (mousedown)="$event.preventDefault()" (click)="elegirVehiculo(v)">
                     <div>
                       <div class="item-titulo">{{ v.marca }} {{ v.modelo }}</div>
                       <div class="item-sub"><app-icono nombre="clientes" /> {{ v.cliente?.nombre }}</div>
@@ -99,6 +116,7 @@ const hoyLocal = () => aIso(new Date());
                 <li class="vacio">Sin resultados. ¿Es un vehículo nuevo? Use la pestaña "Vehículo nuevo".</li>
               }
             </ul>
+            }
           }
         } @else {
           <div class="item resumen-nuevo">
@@ -293,6 +311,16 @@ const hoyLocal = () => aIso(new Date());
     }
   `,
   styles: `
+    .buscador-desplegable { position: relative; }
+    .buscador-desplegable .buscador { width: 100%; padding-right: 44px; }
+    .buscador-desplegable .flecha {
+      position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+      display: grid; place-items: center; width: 32px; height: 32px;
+      border: none; border-radius: 8px; background: transparent;
+      color: var(--texto); cursor: pointer;
+    }
+    .buscador-desplegable .flecha svg { transition: transform 0.15s ease; }
+    .buscador-desplegable .flecha.abierta svg { transform: rotate(180deg); }
     .quitar-foto { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px;
       display: inline-flex; align-items: center; justify-content: center; padding: 0;
       border: 1px solid #ffffff80; border-radius: 50%; background: #000c; color: #fff;
@@ -312,6 +340,12 @@ const hoyLocal = () => aIso(new Date());
     .dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px;
       border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
     .dia strong { font-size: 1.3rem; }
+    /* Celular: los días en una sola fila que se desliza de lado. */
+    @media (max-width: 640px) {
+      .calendario { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; scroll-snap-type: x proximity; }
+      .dia { flex: 0 0 64px; padding: 6px 2px; scroll-snap-align: start; }
+      .dia strong { font-size: 1.1rem; }
+    }
     .dsem, .dmes { font-size: 0.72rem; text-transform: uppercase; color: var(--texto-suave); }
     .destado { font-size: 0.7rem; color: #16a34a; font-weight: 600; }
     .dia.ocupado { border-color: #d97706; }
@@ -351,6 +385,9 @@ export class OrdenNuevaComponent implements OnInit {
   private nuevoConfirmado = false;
   readonly vehiculo = signal<Vehiculo | null>(null);
   readonly vehiculos = signal<Vehiculo[]>([]);
+  /** Lista de vehículos visible solo con el buscador enfocado o con texto escrito. */
+  readonly listaAbierta = signal(false);
+  readonly consulta = signal('');
   readonly clientes = signal<Cliente[]>([]);
   readonly guardando = signal(false);
   readonly fotos = signal<string[]>([]);
@@ -431,7 +468,14 @@ export class OrdenNuevaComponent implements OnInit {
     return new Date(fecha + 'T12:00:00').toLocaleDateString('es-BO', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
+  /** Vuelve al buscador vacío, con la lista cerrada hasta que se lo toque. */
+  cambiarVehiculo() {
+    this.vehiculo.set(null);
+    this.buscarVehiculo('');
+  }
+
   async buscarVehiculo(q: string) {
+    this.consulta.set(q.trim());
     try {
       this.vehiculos.set(await this.datos.buscarVehiculos(q));
     } catch (err) {

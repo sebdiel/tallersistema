@@ -35,7 +35,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Sesión no válida');
     }
     // RN-22: el bloqueo por suspensión o vencimiento corta también las sesiones abiertas.
-    const suscripcion = usuario.taller ? estadoSuscripcion(usuario.taller) : null;
+    const suscripcion = usuario.taller
+      ? estadoSuscripcion(usuario.taller)
+      : null;
     if (suscripcion && !suscripcion.habilitado) {
       throw new UnauthorizedException(suscripcion.mensaje);
     }

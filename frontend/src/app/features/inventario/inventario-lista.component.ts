@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,7 +7,7 @@ import { combineLatest, debounceTime, startWith } from 'rxjs';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { DatosService } from '../../core/datos.service';
-import { Repuesto } from '../../core/models';
+import { CATEGORIAS, CATEGORIA_TEXTO, Repuesto } from '../../core/models';
 
 /** HU-12 / HU-14: inventario de repuestos con alerta de stock bajo. */
 @Component({
@@ -23,8 +23,24 @@ import { Repuesto } from '../../core/models';
         }
       </div>
 
+      <!-- Stock por categoría: tocar una tarjeta filtra la lista. -->
+      @if (resumenCategorias().length) {
+        <div class="categorias" role="list" aria-label="Stock por categoría">
+          @for (c of resumenCategorias(); track c.valor) {
+            <button type="button" role="listitem" class="categoria" [class.activa]="categoriaElegida() === c.valor"
+              (click)="categoriaElegida.set(categoriaElegida() === c.valor ? '' : c.valor)">
+              <span class="categoria-nombre">{{ c.texto }}</span>
+              <span class="categoria-cifra">{{ c.unidades | number }}</span>
+              <span class="item-sub">{{ c.productos }} producto(s)
+                @if (c.bajo) { · <span class="stock-bajo">{{ c.bajo }} bajo</span> }
+              </span>
+            </button>
+          }
+        </div>
+      }
+
       <input class="buscador" type="search" aria-label="Buscar repuestos" placeholder="Buscar por nombre, código, marca o modelo…" [formControl]="busqueda" />
-      <div class="grid-2" style="margin-top: 12px">
+      <div class="grid-2 filtros-inv" style="margin-top: 12px">
         <div class="campo">
           <label for="filtro-marca">Marca del vehículo</label>
           <select id="filtro-marca" [value]="marcaElegida()" (change)="elegirMarca($any($event.target).value)">
@@ -39,8 +55,15 @@ import { Repuesto } from '../../core/models';
             @for (modelo of modelos(); track modelo) { <option [value]="modelo">{{ modelo }}</option> }
           </select>
         </div>
+        <div class="campo">
+          <label for="filtro-categoria">Categoría</label>
+          <select id="filtro-categoria" [value]="categoriaElegida()" (change)="categoriaElegida.set($any($event.target).value)">
+            <option value="">Todas las categorías</option>
+            @for (c of categorias; track c.valor) { <option [value]="c.valor">{{ c.texto }}</option> }
+          </select>
+        </div>
       </div>
-      <label style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
+      <label class="solo-bajo" style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
         <input type="checkbox" [formControl]="soloBajo" /> Solo stock bajo
       </label>
 
@@ -55,7 +78,7 @@ import { Repuesto } from '../../core/models';
               <div>
                 <div class="item-titulo">{{ r.nombre }}</div>
                 <div class="item-sub">
-                  {{ r.codigo }}
+                  {{ r.codigo }} · {{ categoriaTexto[r.categoria ?? 'OTROS'] }}
                   @if (r.marca) { · {{ r.marca }} }
                   @if (r.ubicacion) { · 📍 {{ r.ubicacion }} }
                 </div>
@@ -63,7 +86,7 @@ import { Repuesto } from '../../core/models';
                   <div class="item-sub">Vehículo: {{ r.marcaVehiculo }} {{ r.modeloVehiculo }}</div>
                 }
               </div>
-              <div style="text-align: right">
+              <div style="text-align: right; white-space: nowrap">
                 <div [class.stock-bajo]="r.stock <= r.stockMinimo">
                   {{ r.stock | number }} {{ r.unidad.toLowerCase() }}
                 </div>
@@ -77,8 +100,34 @@ import { Repuesto } from '../../core/models';
       </ul>
     </div>
   `,
+  styles: `
+    .categorias { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .categoria {
+      flex: 0 0 auto; min-width: 130px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px;
+      background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+    }
+    .categoria.activa { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+    .categoria-nombre { font-weight: 600; font-size: 0.9rem; }
+    .categoria-cifra { font-size: 1.3rem; font-weight: 700; }
+    /* Celular: inventario compacto. */
+    @media (max-width: 640px) {
+      .encabezado .btn { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
+      .categorias { gap: 6px; margin-bottom: 8px; }
+      .categoria { min-width: 96px; padding: 7px 10px; gap: 0; border-radius: 10px; }
+      .categoria-nombre { font-size: 0.75rem; }
+      .categoria-cifra { font-size: 1rem; line-height: 1.3; }
+      .categoria .item-sub { font-size: 0.66rem; }
+      .buscador { min-height: 38px; }
+      /* Filtros en dos columnas y sin etiquetas: la opción ya dice qué es. */
+      .filtros-inv { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px !important; }
+      .filtros-inv label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .filtros-inv select { min-height: 36px; padding: 4px 8px; font-size: 0.85rem; }
+      .solo-bajo { margin: 8px 0 !important; font-size: 0.85rem; }
+    }
+  `,
 })
-export class InventarioListaComponent {
+export class InventarioListaComponent implements OnInit {
   private readonly datos = inject(DatosService);
   readonly auth = inject(AuthService);
 
@@ -86,6 +135,23 @@ export class InventarioListaComponent {
   readonly soloBajo = new FormControl(false, { nonNullable: true });
   readonly repuestos = signal<Repuesto[]>([]);
   private readonly catalogo = signal<Repuesto[]>([]);
+  readonly categorias = CATEGORIAS;
+  readonly categoriaTexto = CATEGORIA_TEXTO;
+  /** ?categoria=FRENOS (enlace desde Indicadores) preselecciona el filtro. */
+  readonly categoria = input<string>();
+  readonly categoriaElegida = signal('');
+  /** Existencias agrupadas por categoría (sobre todo el inventario activo). */
+  readonly resumenCategorias = computed(() =>
+    CATEGORIAS.map((c) => {
+      const items = this.catalogo().filter((r) => (r.categoria ?? 'OTROS') === c.valor);
+      return {
+        ...c,
+        productos: items.length,
+        unidades: items.reduce((s, r) => s + Number(r.stock), 0),
+        bajo: items.filter((r) => r.stockMinimo > 0 && r.stock <= r.stockMinimo).length,
+      };
+    }).filter((c) => c.productos > 0),
+  );
   readonly marcaElegida = signal('');
   readonly modeloElegido = signal('');
   readonly marcas = computed(() => this.opciones(this.catalogo().map(r => r.marcaVehiculo)));
@@ -93,6 +159,7 @@ export class InventarioListaComponent {
     .filter(r => !this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida()))
     .map(r => r.modeloVehiculo)));
   readonly visibles = computed(() => this.repuestos().filter(r =>
+    (!this.categoriaElegida() || (r.categoria ?? 'OTROS') === this.categoriaElegida()) &&
     (!this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida())) &&
     (!this.modeloElegido() || this.igual(r.modeloVehiculo, this.modeloElegido()))));
   private consulta = 0;
@@ -119,6 +186,10 @@ export class InventarioListaComponent {
           if (consulta === this.consulta) this.cargando.set(false);
         }
       });
+  }
+
+  ngOnInit() {
+    if (this.categoria()) this.categoriaElegida.set(this.categoria()!);
   }
 
   elegirMarca(marca: string) {

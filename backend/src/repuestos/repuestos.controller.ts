@@ -8,7 +8,11 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { CurrentUser, Roles, UsuarioActual } from '../common/decorators/auth.decorators';
+import {
+  CurrentUser,
+  Roles,
+  UsuarioActual,
+} from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
 import {
   AjusteStockDto,
@@ -31,11 +35,19 @@ export class RepuestosController {
     @Query('bajoStock') bajoStock?: string,
     @Query('inactivos') inactivos?: string,
   ) {
-    return this.service.buscar(user, q, bajoStock === 'true', inactivos === 'true');
+    return this.service.buscar(
+      user,
+      q,
+      bajoStock === 'true',
+      inactivos === 'true',
+    );
   }
 
   @Get(':id')
-  detalle(@CurrentUser() user: UsuarioActual, @Param('id', ParseUUIDPipe) id: string) {
+  detalle(
+    @CurrentUser() user: UsuarioActual,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.service.detalle(user, id);
   }
 

@@ -5,7 +5,10 @@ import { Vehiculo } from '../vehiculos/vehiculo.entity';
 import { HistorialEstado } from './historial-estado.entity';
 import { EstadoOrden } from './maquina-estados';
 import { OrdenManoObra } from './orden-mano-obra.entity';
-import { OrdenRepuestoExterno, OrigenRepuestoExterno } from './orden-repuesto-externo.entity';
+import {
+  OrdenRepuestoExterno,
+  OrigenRepuestoExterno,
+} from './orden-repuesto-externo.entity';
 import { OrdenRepuesto } from './orden-repuesto.entity';
 import { OrdenTrabajo } from './orden.entity';
 import { OrdenesService } from './ordenes.service';
@@ -23,27 +26,42 @@ function baseEnMemoria() {
     if (!tablas.has(e)) tablas.set(e, []);
     return tablas.get(e)!;
   };
-  const coincide = (f: Fila, where: Fila = {}) => Object.entries(where).every(([k, v]) => f[k] === v);
+  const coincide = (f: Fila, where: Fila = {}) =>
+    Object.entries(where).every(([k, v]) => f[k] === v);
 
   const m = {
-    findOne: async (e: unknown, o: { where: Fila }) => tabla(e).find((f) => coincide(f, o.where)) ?? null,
-    findOneByOrFail: async (e: unknown, where: Fila) => tabla(e).find((f) => coincide(f, where))!,
-    find: async (e: unknown, o: { where: Fila }) => tabla(e).filter((f) => coincide(f, o.where)),
-    exists: async (e: unknown, o: { where: Fila }) => tabla(e).some((f) => coincide(f, o.where)),
-    count: async (e: unknown, o: { where: Fila }) => tabla(e).filter((f) => coincide(f, o.where)).length,
+    findOne: async (e: unknown, o: { where: Fila }) =>
+      tabla(e).find((f) => coincide(f, o.where)) ?? null,
+    findOneByOrFail: async (e: unknown, where: Fila) =>
+      tabla(e).find((f) => coincide(f, where))!,
+    find: async (e: unknown, o: { where: Fila }) =>
+      tabla(e).filter((f) => coincide(f, o.where)),
+    exists: async (e: unknown, o: { where: Fila }) =>
+      tabla(e).some((f) => coincide(f, o.where)),
+    count: async (e: unknown, o: { where: Fila }) =>
+      tabla(e).filter((f) => coincide(f, o.where)).length,
     insert: async (e: unknown, fila: Fila) => void tabla(e).push({ ...fila }),
     update: async (e: unknown, id: string, cambios: Fila) =>
-      void Object.assign(tabla(e).find((f) => f.id === id)!, cambios),
+      void Object.assign(
+        tabla(e).find((f) => f.id === id)!,
+        cambios,
+      ),
     delete: async (e: unknown, crit: string | Fila) =>
       void tablas.set(
         e,
-        tabla(e).filter((f) => (typeof crit === 'string' ? f.id !== crit : !coincide(f, crit))),
+        tabla(e).filter((f) =>
+          typeof crit === 'string' ? f.id !== crit : !coincide(f, crit),
+        ),
       ),
   };
   return { m, tabla };
 }
 
-const admin: UsuarioActual = { id: 'u-1', rol: Rol.ADMIN, tallerId: 't-1' } as UsuarioActual;
+const admin: UsuarioActual = {
+  id: 'u-1',
+  rol: Rol.ADMIN,
+  tallerId: 't-1',
+} as UsuarioActual;
 
 function preparar(estado: EstadoOrden, extra: Partial<OrdenTrabajo> = {}) {
   const { m, tabla } = baseEnMemoria();
@@ -62,7 +80,9 @@ function preparar(estado: EstadoOrden, extra: Partial<OrdenTrabajo> = {}) {
     ...extra,
   });
   tabla(Vehiculo).push({ id: 'v-1', placa: '1234ABC' });
-  const dataSource = { transaction: (fn: (mm: typeof m) => Promise<unknown>) => fn(m) };
+  const dataSource = {
+    transaction: (fn: (mm: typeof m) => Promise<unknown>) => fn(m),
+  };
   const repo = { findOne: async () => tabla(OrdenTrabajo)[0] };
   const service = new OrdenesService(
     repo as never,
@@ -80,7 +100,9 @@ describe('OrdenesService — reglas de costos', () => {
     for (const estado of [EstadoOrden.RECIBIDO, EstadoOrden.EN_DIAGNOSTICO]) {
       const { service, tabla } = preparar(estado);
       tabla(OrdenManoObra).push({ id: 'mo-1', ordenId: 'o-1', monto: 50 });
-      await expect(service.registrarPago(admin, 'o-1', pago(20))).rejects.toThrow(/adelantos/);
+      await expect(
+        service.registrarPago(admin, 'o-1', pago(20)),
+      ).rejects.toThrow(/adelantos/);
       expect(tabla(Pago)).toHaveLength(0);
     }
   });
@@ -88,7 +110,9 @@ describe('OrdenesService — reglas de costos', () => {
   it('RN-17: en Reparación no acepta un pago mayor al saldo', async () => {
     const { service, tabla } = preparar(EstadoOrden.EN_REPARACION);
     tabla(OrdenManoObra).push({ id: 'mo-1', ordenId: 'o-1', monto: 50 });
-    await expect(service.registrarPago(admin, 'o-1', pago(80))).rejects.toThrow(BadRequestException);
+    await expect(service.registrarPago(admin, 'o-1', pago(80))).rejects.toThrow(
+      BadRequestException,
+    );
     await service.registrarPago(admin, 'o-1', pago(50));
     expect(tabla(Pago)).toHaveLength(1);
   });
@@ -102,7 +126,10 @@ describe('OrdenesService — reglas de costos', () => {
       precioUnitario: 300,
       costoUnitario: 250,
     });
-    expect(tabla(OrdenRepuestoExterno)[0]).toMatchObject({ precioUnitario: 0, costoUnitario: null });
+    expect(tabla(OrdenRepuestoExterno)[0]).toMatchObject({
+      precioUnitario: 0,
+      costoUnitario: null,
+    });
   });
 
   it('RN-28: el repuesto comprado por el taller exige precio al cliente', async () => {
@@ -118,15 +145,24 @@ describe('OrdenesService — reglas de costos', () => {
 
   it('RN-29: guarda el presupuesto aprobado al pasar de diagnóstico a reparación', async () => {
     const { service, tabla } = preparar(EstadoOrden.EN_DIAGNOSTICO);
-    tabla(OrdenRepuestoExterno).push({ id: 'x-1', ordenId: 'o-1', cantidad: 1, precioUnitario: 100 });
+    tabla(OrdenRepuestoExterno).push({
+      id: 'x-1',
+      ordenId: 'o-1',
+      cantidad: 1,
+      precioUnitario: 100,
+    });
     tabla(OrdenManoObra).push({ id: 'mo-1', ordenId: 'o-1', monto: 30 });
-    await service.cambiarEstado(admin, 'o-1', { estado: EstadoOrden.EN_REPARACION });
+    await service.cambiarEstado(admin, 'o-1', {
+      estado: EstadoOrden.EN_REPARACION,
+    });
     expect(tabla(OrdenTrabajo)[0].presupuestoAprobado).toBe(130);
     expect(tabla(HistorialEstado)).toHaveLength(1);
   });
 
   it('RN-29: editar un precio cambia el total y guarda el motivo', async () => {
-    const { service, tabla } = preparar(EstadoOrden.EN_REPARACION, { presupuestoAprobado: 100 });
+    const { service, tabla } = preparar(EstadoOrden.EN_REPARACION, {
+      presupuestoAprobado: 100,
+    });
     tabla(OrdenRepuestoExterno).push({
       id: 'x-1',
       ordenId: 'o-1',
@@ -148,18 +184,33 @@ describe('OrdenesService — reglas de costos', () => {
 
   it('RN-17: en Reparación no se baja un precio por debajo de lo ya pagado', async () => {
     const { service, tabla } = preparar(EstadoOrden.EN_REPARACION);
-    tabla(OrdenManoObra).push({ id: 'mo-1', ordenId: 'o-1', monto: 100, motivoCambio: null });
+    tabla(OrdenManoObra).push({
+      id: 'mo-1',
+      ordenId: 'o-1',
+      monto: 100,
+      motivoCambio: null,
+    });
     tabla(Pago).push({ id: 'p-1', ordenId: 'o-1', monto: 100, anulado: false });
     await expect(
-      service.editarManoObra(admin, 'o-1', 'mo-1', { monto: 60, motivo: 'error' }),
+      service.editarManoObra(admin, 'o-1', 'mo-1', {
+        monto: 60,
+        motivo: 'error',
+      }),
     ).rejects.toThrow(/por debajo de lo ya pagado/);
   });
 
   it('RN-11: una orden con solo repuestos externos se puede terminar', async () => {
     const { service, tabla } = preparar(EstadoOrden.EN_REPARACION);
-    tabla(OrdenRepuestoExterno).push({ id: 'x-1', ordenId: 'o-1', cantidad: 1, precioUnitario: 0 });
+    tabla(OrdenRepuestoExterno).push({
+      id: 'x-1',
+      ordenId: 'o-1',
+      cantidad: 1,
+      precioUnitario: 0,
+    });
     expect(tabla(OrdenRepuesto)).toHaveLength(0);
-    await service.cambiarEstado(admin, 'o-1', { estado: EstadoOrden.TERMINADO });
+    await service.cambiarEstado(admin, 'o-1', {
+      estado: EstadoOrden.TERMINADO,
+    });
     expect(tabla(OrdenTrabajo)[0].estado).toBe(EstadoOrden.TERMINADO);
   });
 });

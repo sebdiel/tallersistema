@@ -5,6 +5,21 @@ import { Taller } from '../talleres/taller.entity';
 
 export const UNIDADES = ['UNIDAD', 'LITRO', 'JUEGO', 'KIT', 'METRO', 'KILO'];
 
+/** Categorías del inventario: agrupan el stock y los indicadores. */
+export const CATEGORIAS = [
+  'FRENOS',
+  'FILTROS',
+  'LUBRICANTES',
+  'MOTOR',
+  'ENCENDIDO',
+  'SUSPENSION',
+  'TRANSMISION',
+  'ELECTRICO',
+  'REFRIGERACION',
+  'CARROCERIA',
+  'OTROS',
+];
+
 /** Repuesto o insumo del inventario (HU-12). */
 @Entity('repuestos')
 @Unique('uq_repuesto_taller_codigo', ['tallerId', 'codigo'])
@@ -25,11 +40,24 @@ export class Repuesto extends BaseEntity {
   @Column({ type: 'varchar', length: 60, nullable: true })
   marca: string | null;
 
-  @Column({ name: 'marca_vehiculo', type: 'varchar', length: 60, nullable: true })
+  @Column({
+    name: 'marca_vehiculo',
+    type: 'varchar',
+    length: 60,
+    nullable: true,
+  })
   marcaVehiculo: string | null;
 
-  @Column({ name: 'modelo_vehiculo', type: 'varchar', length: 80, nullable: true })
+  @Column({
+    name: 'modelo_vehiculo',
+    type: 'varchar',
+    length: 80,
+    nullable: true,
+  })
   modeloVehiculo: string | null;
+
+  @Column({ type: 'varchar', length: 20, default: 'OTROS' })
+  categoria: string;
 
   @Column({ type: 'varchar', length: 15, default: 'UNIDAD' })
   unidad: string;
@@ -38,7 +66,13 @@ export class Repuesto extends BaseEntity {
    * Solo se modifica mediante movimientos (entrada, salida a OT, devolución,
    * ajuste) para que cada cambio quede registrado.
    */
-  @Column({ type: 'numeric', precision: 10, scale: 2, default: 0, transformer: numeric })
+  @Column({
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    default: 0,
+    transformer: numeric,
+  })
   stock: number;
 
   @Column({
