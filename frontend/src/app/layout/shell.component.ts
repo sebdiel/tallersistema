@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, HostListener, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -52,18 +52,7 @@ export class ShellComponent {
   /** Cuánto de la barra superior está escondido (px), siguiendo al scroll. */
   private desplazamiento = 0;
   private altoBarra = 120;
-  private ultimoScroll = 0;
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
-
-  @HostListener('window:scroll')
-  alHacerScroll(): void {
-    const y = Math.max(window.scrollY, 0);
-    const delta = y - this.ultimoScroll;
-    this.ultimoScroll = y;
-    // Con el menú "Más" abierto la barra se mantiene visible.
-    const nuevo = this.masAbierto() ? 0 : Math.min(Math.max(this.desplazamiento + delta, 0), this.altoBarra);
-    this.aplicarDesplazamiento(Math.min(nuevo, y));
-  }
 
   private aplicarDesplazamiento(px: number): void {
     if (px === this.desplazamiento) return;

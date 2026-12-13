@@ -752,8 +752,11 @@
   overflow-anchor: none;
 }
 
+/* La barra se desplaza junto con la página: al bajar se va y reaparece
+   recién al llegar arriba. Sin cálculos durante el scroll: no tiembla. */
 .barra {
-  top: calc(-1 * var(--desplazamiento));
+  position: relative;
+  top: 0;
 }
 
 /* Escritorio: el logo y el menú lateral quedan estáticos; solo se esconde
