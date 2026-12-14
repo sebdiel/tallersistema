@@ -190,6 +190,33 @@ const PRECIO_MENSUAL = 90;
       padding: 0 10px;
       margin-left: 4px;
     }
+    @media (max-width: 640px) {
+      :host .encabezado { gap: 8px; margin-bottom: 8px !important; align-items: flex-start; }
+      :host .encabezado a { font-size: 0.78rem; }
+      :host .encabezado h1 { font-size: 1.02rem !important; }
+      :host .encabezado .estado-ot { font-size: 0.65rem !important; padding: 2px 8px !important; white-space: nowrap; }
+      :host .grid-2 { gap: 10px !important; }
+      :host .card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      :host .card h2 { font-size: 0.86rem !important; margin: 0 0 6px !important; }
+      :host .card h2[style] { margin-top: 12px !important; padding-top: 10px; border-top: 1px solid var(--borde); }
+      :host .datos { grid-template-columns: 112px minmax(0, 1fr) !important; gap: 2px 8px !important; }
+      :host .datos dt { font-size: 0.72rem !important; white-space: nowrap; }
+      :host .datos dd { font-size: 0.8rem !important; }
+      :host .item-sub { font-size: 0.68rem !important; }
+      :host .card .grid-2 { grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
+      :host .campo { margin-top: 6px !important; gap: 2px; }
+      :host .campo label { font-size: 0.7rem !important; }
+      :host .campo input, :host .campo select { min-height: 34px !important; height: 34px; padding: 0 8px !important; font-size: 0.82rem !important; line-height: normal; }
+      :host .campo textarea { min-height: 52px !important; font-size: 0.82rem !important; }
+      :host .acciones { margin-top: 8px !important; }
+      :host .acciones .btn { flex: 1; height: 34px !important; min-height: 34px !important; font-size: 0.8rem !important; }
+      :host .tabla { font-size: 0.76rem; }
+      :host .tabla th { font-size: 0.6rem; }
+      :host .tabla th, :host .tabla td { padding: 5px 4px !important; }
+      :host .etiqueta { font-size: 0.6rem; padding: 1px 6px; }
+      :host td .btn { height: 28px !important; min-height: 28px !important; padding: 0 8px !important; font-size: 0.7rem !important; margin: 2px 0 0 4px; }
+      .mini { width: 120px; min-height: 28px; font-size: 0.75rem; }
+    }
   `,
 })
 export class AdminTallerDetalleComponent implements OnInit {

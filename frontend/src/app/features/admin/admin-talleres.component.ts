@@ -49,6 +49,20 @@ import { ESTADO_SUSCRIPCION, TallerResumen } from '../../core/models';
       </ul>
     </div>
   `,
+  styles: `
+    @media (max-width: 640px) {
+      :host .encabezado { margin-bottom: 8px !important; }
+      :host .encabezado h1 { font-size: 1.05rem !important; }
+      :host .encabezado .btn { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; font-size: 0.78rem !important; }
+      :host .buscador { min-height: 36px !important; font-size: 0.85rem; }
+      :host .lista { gap: 6px !important; margin-top: 8px !important; }
+      :host .lista .item { padding: 8px 10px !important; gap: 8px; align-items: flex-start; }
+      :host .lista .item > div:first-child { min-width: 0; }
+      :host .item-titulo { font-size: 0.84rem !important; }
+      :host .item-sub { font-size: 0.68rem !important; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      :host .estado-ot { font-size: 0.6rem !important; padding: 2px 7px !important; white-space: nowrap; }
+    }
+  `,
 })
 export class AdminTalleresComponent implements OnInit {
   private readonly api = inject(AdminApi);

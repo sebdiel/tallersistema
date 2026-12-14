@@ -83,6 +83,21 @@ import { mensajeError } from '../../core/auth.interceptor';
       </form>
     </div>
   `,
+  styles: `
+    @media (max-width: 640px) {
+      :host .encabezado { margin-bottom: 8px !important; }
+      :host .encabezado a { font-size: 0.78rem; }
+      :host .encabezado h1 { font-size: 1.05rem !important; }
+      :host .card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      :host .card h2 { font-size: 0.86rem !important; margin: 0 0 6px !important; }
+      :host .grid-2 { grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
+      :host .campo { margin-top: 6px !important; max-width: none !important; gap: 2px; }
+      :host .campo label { font-size: 0.7rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      :host .campo input { min-height: 34px !important; height: 34px; padding: 4px 8px !important; font-size: 0.82rem !important; }
+      :host .item-sub { font-size: 0.66rem !important; }
+      :host .acciones .btn { flex: 1; height: 36px !important; min-height: 36px !important; font-size: 0.8rem !important; }
+    }
+  `,
 })
 export class AdminTallerNuevoComponent {
   private readonly api = inject(AdminApi);

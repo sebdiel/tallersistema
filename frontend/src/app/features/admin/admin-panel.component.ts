@@ -143,6 +143,31 @@ import { ESTADO_SUSCRIPCION, EstadoSuscripcion, ResumenGlobal } from '../../core
       font-size: 1.6rem;
       font-weight: 700;
     }
+    @media (max-width: 640px) {
+      :host .encabezado { margin-bottom: 10px !important; }
+      :host .encabezado h1 { font-size: 1.05rem !important; }
+      :host .encabezado .btn { height: 32px !important; min-height: 32px !important; padding: 0 12px !important; font-size: 0.78rem !important; }
+      .kpis { gap: 6px; margin-bottom: 10px; }
+      :host .kpi { padding: 8px 10px !important; border-left: 3px solid var(--primario); }
+      .kpi-titulo { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+      .kpi-valor { font-size: 1.05rem; margin: 1px 0; white-space: nowrap; }
+      .kpi-ayuda { font-size: 0.66rem; line-height: 1.3; }
+      :host .card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      :host .card h2 { font-size: 0.86rem !important; margin: 0 0 8px !important; }
+      .estados { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .estado-item { padding: 6px 8px; gap: 2px; align-items: flex-start; }
+      .cifra { font-size: 1.1rem; line-height: 1.1; }
+      .estado-item .estado-ot { font-size: 0.6rem !important; padding: 1px 6px !important; }
+      :host .lista { gap: 6px !important; }
+      :host .lista .item { padding: 6px 10px !important; gap: 6px; }
+      :host .lista .item > div { min-width: 0; }
+      :host .item-titulo { font-size: 0.82rem !important; }
+      :host .item-sub { font-size: 0.7rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      :host .lista .estado-ot { font-size: 0.6rem !important; padding: 2px 6px !important; white-space: nowrap; }
+      :host .tabla { font-size: 0.76rem; }
+      :host .tabla th { font-size: 0.6rem; }
+      :host .tabla th, :host .tabla td { padding: 5px 4px !important; }
+    }
   `,
 })
 export class AdminPanelComponent implements OnInit {
