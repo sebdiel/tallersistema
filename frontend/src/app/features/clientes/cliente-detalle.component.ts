@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ClientesApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
+import { DatosService } from '../../core/datos.service';
 import { Cliente } from '../../core/models';
 
 @Component({
@@ -92,6 +93,7 @@ import { Cliente } from '../../core/models';
 })
 export class ClienteDetalleComponent implements OnInit {
   private readonly api = inject(ClientesApi);
+  private readonly datos = inject(DatosService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
@@ -101,24 +103,22 @@ export class ClienteDetalleComponent implements OnInit {
   readonly procesando = signal(false);
 
   ngOnInit() {
-    this.api.obtener(this.id()).subscribe({
-      next: (c) => this.cliente.set(c),
-      error: (err) => this.error.set(mensajeError(err)),
-    });
+    this.datos
+      .obtenerCliente(this.id())
+      .then((c) => this.cliente.set(c))
+      .catch((err) => this.error.set(mensajeError(err)));
   }
 
-  cambiarEstado(c: Cliente) {
+  async cambiarEstado(c: Cliente) {
     this.procesando.set(true);
-    this.api.actualizar(c.id, { activo: !c.activo }).subscribe({
-      next: (actualizado) => {
-        this.cliente.set(actualizado);
-        this.procesando.set(false);
-      },
-      error: (err) => {
-        this.error.set(mensajeError(err));
-        this.procesando.set(false);
-      },
-    });
+    this.error.set(null);
+    try {
+      this.cliente.set(await this.datos.cambiarEstadoCliente(c));
+    } catch (err) {
+      this.error.set(mensajeError(err));
+    } finally {
+      this.procesando.set(false);
+    }
   }
 
   eliminar(c: Cliente) {

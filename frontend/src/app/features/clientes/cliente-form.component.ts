@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ClientesApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 
 /** HU-04: registrar / editar cliente. */
@@ -70,7 +70,7 @@ import { mensajeError } from '../../core/auth.interceptor';
   `,
 })
 export class ClienteFormComponent implements OnInit {
-  private readonly api = inject(ClientesApi);
+  private readonly datos = inject(DatosService);
   private readonly router = inject(Router);
 
   /** Parámetro de ruta (solo al editar). */
@@ -90,8 +90,9 @@ export class ClienteFormComponent implements OnInit {
   ngOnInit() {
     const id = this.id();
     if (!id) return;
-    this.api.obtener(id).subscribe({
-      next: (c) =>
+    this.datos
+      .obtenerCliente(id)
+      .then((c) =>
         this.form.patchValue({
           nombre: c.nombre,
           telefono: c.telefono,
@@ -99,8 +100,8 @@ export class ClienteFormComponent implements OnInit {
           email: c.email ?? '',
           direccion: c.direccion ?? '',
         }),
-      error: (err) => this.error.set(mensajeError(err)),
-    });
+      )
+      .catch((err) => this.error.set(mensajeError(err)));
   }
 
   invalido(campo: keyof typeof this.form.controls) {
@@ -116,16 +117,12 @@ export class ClienteFormComponent implements OnInit {
     this.guardando.set(true);
     this.error.set(null);
 
-    const datos = this.form.getRawValue();
-    const id = this.id();
-    const peticion = id ? this.api.actualizar(id, datos) : this.api.crear(datos);
-
-    peticion.subscribe({
-      next: (c) => this.router.navigate(['/clientes', c.id]),
-      error: (err) => {
+    this.datos
+      .guardarCliente(this.id(), this.form.getRawValue())
+      .then((id) => this.router.navigate(['/clientes', id]))
+      .catch((err) => {
         this.error.set(mensajeError(err));
         this.guardando.set(false);
-      },
-    });
+      });
   }
 }

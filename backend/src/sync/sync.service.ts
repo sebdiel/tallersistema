@@ -9,7 +9,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { Repository } from 'typeorm';
-import { CreateClienteDto } from '../clientes/dto/cliente.dto';
+import {
+  CreateClienteDto,
+  UpdateClienteDto,
+} from '../clientes/dto/cliente.dto';
+import {
+  AjusteStockDto,
+  EntradaStockDto,
+} from '../repuestos/dto/repuesto.dto';
 import { ClientesService } from '../clientes/clientes.service';
 import { UsuarioActual } from '../common/decorators/auth.decorators';
 import { Rol } from '../common/enums/rol.enum';
@@ -34,7 +41,10 @@ import { Taller } from '../talleres/taller.entity';
 import { OrdenesService } from '../ordenes/ordenes.service';
 import { RepuestosService } from '../repuestos/repuestos.service';
 import { Usuario } from '../usuarios/usuario.entity';
-import { CreateVehiculoDto } from '../vehiculos/dto/vehiculo.dto';
+import {
+  CreateVehiculoDto,
+  UpdateVehiculoDto,
+} from '../vehiculos/dto/vehiculo.dto';
 import { VehiculosService } from '../vehiculos/vehiculos.service';
 import { OperacionDto, ResultadoOperacion } from './sync.dto';
 import { SyncOperacion } from './sync-operacion.entity';
@@ -278,6 +288,33 @@ export class SyncService {
         if (typeof lineaId !== 'string')
           throw new BadRequestException('Falta lineaId');
         return this.ordenes.quitarRepuesto(user, ref(), lineaId);
+      }
+      case 'cliente.actualizar':
+        return this.clientes.actualizar(
+          user,
+          ref(),
+          await validar(UpdateClienteDto, op.datos),
+        );
+      case 'vehiculo.actualizar':
+        return this.vehiculos.actualizar(
+          user,
+          ref(),
+          await validar(UpdateVehiculoDto, op.datos),
+        );
+      case 'repuesto.entrada':
+        this.soloAdmin(user, 'registra entradas de stock');
+        return this.repuestos.registrarEntrada(
+          user,
+          ref(),
+          await validar(EntradaStockDto, op.datos),
+        );
+      case 'repuesto.ajuste': {
+        this.soloAdmin(user, 'ajusta el stock');
+        const dto = await validar(AjusteStockDto, op.datos);
+        // Si el conteo ya coincide al llegar, no es un conflicto.
+        const actual = await this.repuestos.obtener(user, ref());
+        if (Math.round((dto.stockReal - actual.stock) * 100) === 0) return actual;
+        return this.repuestos.ajustar(user, ref(), dto);
       }
     }
   }

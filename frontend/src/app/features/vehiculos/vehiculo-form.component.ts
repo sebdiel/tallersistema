@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ClientesApi, VehiculosApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { COMBUSTIBLES, Cliente } from '../../core/models';
 
@@ -128,8 +128,7 @@ const normalizarPlaca = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
   `,
 })
 export class VehiculoFormComponent implements OnInit {
-  private readonly api = inject(VehiculosApi);
-  private readonly clientesApi = inject(ClientesApi);
+  private readonly datos = inject(DatosService);
   private readonly router = inject(Router);
 
   /** Parámetro de ruta (al editar). */
@@ -159,8 +158,8 @@ export class VehiculoFormComponent implements OnInit {
   ngOnInit() {
     const id = this.id();
     if (id) {
-      this.api.ficha(id).subscribe({
-        next: ({ vehiculo: v }) => {
+      this.datos.fichaVehiculo(id).then(
+        ({ vehiculo: v }) => {
           if (v.cliente) this.clientes.set([v.cliente]);
           this.form.patchValue({
             clienteId: v.clienteId,
@@ -175,24 +174,24 @@ export class VehiculoFormComponent implements OnInit {
             observaciones: v.observaciones ?? '',
           });
         },
-        error: (err) => this.error.set(mensajeError(err)),
-      });
+        (err) => this.error.set(mensajeError(err)),
+      );
       return;
     }
 
     const clienteId = this.clienteId();
     if (clienteId) {
-      this.clientesApi.obtener(clienteId).subscribe((c) => {
+      this.datos.obtenerCliente(clienteId).then((c) => {
         this.clientes.set([c]);
         this.form.patchValue({ clienteId: c.id });
-      });
+      }, (err) => this.error.set(mensajeError(err)));
     } else {
       this.filtrarClientes('');
     }
   }
 
   filtrarClientes(q: string) {
-    this.clientesApi.buscar(q).subscribe((lista) => {
+    this.datos.buscarClientes(q).then((lista) => {
       // Mantener visible al cliente ya seleccionado aunque no coincida con el filtro.
       const actual = this.clientes().find((c) => c.id === this.form.value.clienteId);
       this.clientes.set(actual && !lista.some((c) => c.id === actual.id) ? [actual, ...lista] : lista);
@@ -230,14 +229,12 @@ export class VehiculoFormComponent implements OnInit {
       combustible: v.combustible || null,
     };
 
-    const id = this.id();
-    const peticion = id ? this.api.actualizar(id, datos) : this.api.crear(datos);
-    peticion.subscribe({
-      next: (veh) => this.router.navigate(['/vehiculos', veh.id]),
-      error: (err) => {
+    this.datos
+      .guardarVehiculo(this.id(), datos)
+      .then((id) => this.router.navigate(['/vehiculos', id]))
+      .catch((err) => {
         this.error.set(mensajeError(err));
         this.guardando.set(false);
-      },
-    });
+      });
   }
 }

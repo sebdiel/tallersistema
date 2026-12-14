@@ -29,6 +29,11 @@ export const TIPOS_OPERACION = [
   'orden.descuento',
   'orden.pago.registrar',
   'orden.pago.anular',
+  // Clientes, vehículos e inventario sin conexión
+  'cliente.actualizar',
+  'vehiculo.actualizar',
+  'repuesto.entrada',
+  'repuesto.ajuste',
 ] as const;
 
 export type TipoOperacion = (typeof TIPOS_OPERACION)[number];

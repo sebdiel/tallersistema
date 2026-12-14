@@ -14,8 +14,10 @@ import {
 import {
   Cliente,
   EstadoOrden,
+  FichaVehiculo,
   ManoObra,
   MetodoPago,
+  MovimientoInventario,
   OrdenRepuesto,
   OrdenTrabajo,
   Pago,
@@ -931,6 +933,291 @@ export class DatosService {
       [],
       () => db.ordenes.put(recalcular(orden)),
     );
+  }
+
+  // ============================================ clientes, vehículos, inventario
+
+  /** HU-05: listado de clientes (con o sin conexión). */
+  listarClientes(q = '', inactivos = false): Promise<Cliente[]> {
+    return this.leer(
+      () => this.clientesApi.buscar(q, inactivos),
+      (lista) => db.clientes.bulkPut(lista.map(({ vehiculos, ...c }) => c)),
+      async () => {
+        const texto = q.trim().toLowerCase();
+        const vehiculos = await db.vehiculos.toArray();
+        return (await db.clientes.orderBy('nombre').toArray())
+          .filter(
+            (c) =>
+              (inactivos || c.activo) &&
+              (!texto ||
+                c.nombre.toLowerCase().includes(texto) ||
+                c.telefono.includes(q.trim()) ||
+                (c.ciNit?.toLowerCase().includes(texto) ?? false)),
+          )
+          .map((c) => ({ ...c, totalVehiculos: vehiculos.filter((v) => v.clienteId === c.id).length }));
+      },
+    );
+  }
+
+  obtenerCliente(id: string): Promise<Cliente> {
+    return this.leer(
+      () => this.clientesApi.obtener(id),
+      async (c) => {
+        const { vehiculos, ...cliente } = c;
+        await db.clientes.put(cliente);
+        if (vehiculos?.length) await db.vehiculos.bulkPut(vehiculos.map((v) => ({ ...v, clienteId: c.id })));
+      },
+      async () => {
+        const c = await db.clientes.get(id);
+        if (!c) throw new Error('Este cliente no está disponible sin conexión');
+        const vehiculos = await db.vehiculos.where('clienteId').equals(id).sortBy('placa');
+        return { ...c, vehiculos };
+      },
+    );
+  }
+
+  /** HU-04: registrar o editar un cliente (con o sin conexión). Devuelve su id. */
+  async guardarCliente(
+    id: string | undefined,
+    d: { nombre: string; telefono: string; ciNit?: string | null; email?: string | null; direccion?: string | null },
+  ): Promise<string> {
+    const limpio = (v?: string | null) => v?.trim() || null;
+    const datos = {
+      nombre: d.nombre.trim(),
+      telefono: d.telefono.trim(),
+      ciNit: limpio(d.ciNit),
+      email: limpio(d.email),
+      direccion: limpio(d.direccion),
+    };
+    if (datos.ciNit) {
+      const repetido = await db.clientes.filter((c) => c.id !== id && c.ciNit === datos.ciNit).first();
+      if (repetido) throw new Error(`El CI/NIT ya está registrado (${repetido.nombre})`);
+    }
+
+    const previo = id ? await db.clientes.get(id) : undefined;
+    const clienteId = id ?? uuid();
+    const cliente: Cliente = { activo: true, ...previo, ...datos, id: clienteId };
+    await this.ejecutarSimple(
+      [
+        id
+          ? { id: uuid(), tipo: 'cliente.actualizar', ref: id, datos, descripcion: `Editar cliente ${datos.nombre}` }
+          : { id: uuid(), tipo: 'cliente.crear', datos: { id: clienteId, ...datos }, descripcion: `Registrar cliente ${datos.nombre}` },
+      ],
+      () => db.clientes.put(cliente),
+      () => this.obtenerCliente(clienteId),
+      () => (previo ? db.clientes.put(previo) : db.clientes.delete(clienteId)),
+    );
+    return clienteId;
+  }
+
+  /** RN-04 (solo administrador): desactivar o reactivar un cliente. */
+  async cambiarEstadoCliente(c: Cliente): Promise<Cliente> {
+    const { vehiculos, ...previo } = c;
+    const activo = !c.activo;
+    await this.ejecutarSimple(
+      [
+        {
+          id: uuid(),
+          tipo: 'cliente.actualizar',
+          ref: c.id,
+          datos: { activo },
+          descripcion: `${activo ? 'Reactivar' : 'Desactivar'} cliente ${c.nombre}`,
+        },
+      ],
+      () => db.clientes.put({ ...previo, activo }),
+      () => this.obtenerCliente(c.id),
+      () => db.clientes.put(previo),
+    );
+    return { ...c, activo };
+  }
+
+  /** HU-07: ficha técnica e historial del vehículo (con o sin conexión). */
+  fichaVehiculo(id: string): Promise<FichaVehiculo> {
+    return this.leer(
+      () => this.vehiculosApi.ficha(id),
+      async (f) => {
+        await db.vehiculos.put(f.vehiculo);
+        if (f.vehiculo.cliente) {
+          const { vehiculos, ...cliente } = f.vehiculo.cliente;
+          await db.clientes.put(cliente);
+        }
+      },
+      async () => {
+        const v = await db.vehiculos.get(id);
+        if (!v) throw new Error('Este vehículo no está disponible sin conexión');
+        const cliente = (await db.clientes.get(v.clienteId)) ?? v.cliente;
+        const historial = (await db.ordenes.where('vehiculoId').equals(id).toArray()).sort((a, b) =>
+          b.fechaIngreso.localeCompare(a.fechaIngreso),
+        );
+        return { vehiculo: { ...v, cliente }, historial };
+      },
+    );
+  }
+
+  /** HU-06: registrar o editar un vehículo (con o sin conexión). Devuelve su id. */
+  async guardarVehiculo(
+    id: string | undefined,
+    d: {
+      clienteId: string;
+      placa: string;
+      marca: string;
+      modelo: string;
+      anio: number | null;
+      color?: string | null;
+      combustible?: string | null;
+      nroChasis?: string | null;
+      kilometraje: number;
+      observaciones?: string | null;
+    },
+  ): Promise<string> {
+    const limpio = (v?: string | null) => v?.trim() || null;
+    const datos = {
+      clienteId: d.clienteId,
+      placa: normalizarPlaca(d.placa),
+      marca: d.marca.trim(),
+      modelo: d.modelo.trim(),
+      anio: d.anio ?? null,
+      color: limpio(d.color),
+      combustible: d.combustible || null,
+      nroChasis: limpio(d.nroChasis),
+      kilometraje: d.kilometraje ?? 0,
+      observaciones: limpio(d.observaciones),
+    };
+    // RN-01: placa única en el taller.
+    const repetida = await db.vehiculos.where('placa').equals(datos.placa).filter((v) => v.id !== id).first();
+    if (repetida) throw new Error('La placa ya está registrada');
+
+    const previo = id ? await db.vehiculos.get(id) : undefined;
+    // RN-07: el kilometraje no retrocede.
+    if (previo && datos.kilometraje < previo.kilometraje) {
+      throw new Error(`El kilometraje no puede ser menor al último registrado (${previo.kilometraje} km)`);
+    }
+    const vehiculoId = id ?? uuid();
+    const cliente = await db.clientes.get(datos.clienteId);
+    const vehiculo: Vehiculo = { ...previo, ...datos, id: vehiculoId, cliente };
+    await this.ejecutarSimple(
+      [
+        id
+          ? { id: uuid(), tipo: 'vehiculo.actualizar', ref: id, datos, descripcion: `Editar vehículo ${datos.placa}` }
+          : { id: uuid(), tipo: 'vehiculo.crear', datos: { id: vehiculoId, ...datos }, descripcion: `Registrar vehículo ${datos.placa}` },
+      ],
+      () => db.vehiculos.put(vehiculo),
+      () => this.fichaVehiculo(vehiculoId),
+      () => (previo ? db.vehiculos.put(previo) : db.vehiculos.delete(vehiculoId)),
+    );
+    return vehiculoId;
+  }
+
+  /** Detalle del repuesto con su kardex (el kardex se guarda para verlo sin conexión). */
+  detalleRepuesto(id: string): Promise<{ repuesto: Repuesto; movimientos: MovimientoInventario[] }> {
+    return this.leer(
+      () => this.repuestosApi.detalle(id),
+      async (d) => {
+        await db.repuestos.put(d.repuesto);
+        await db.meta.put({ clave: `kardex:${id}`, valor: JSON.stringify(d.movimientos) });
+      },
+      async () => {
+        const repuesto = await db.repuestos.get(id);
+        if (!repuesto) throw new Error('Este repuesto no está disponible sin conexión');
+        return { repuesto, movimientos: await this.kardexLocal(id) };
+      },
+    );
+  }
+
+  /** Reposición de stock (solo administrador, con o sin conexión). */
+  async registrarEntrada(r: Repuesto, d: { cantidad: number; precioCompra?: number | null; motivo?: string | null }) {
+    if (!(d.cantidad > 0)) throw new Error('La cantidad debe ser mayor a 0');
+    const datos: Record<string, unknown> = { cantidad: d.cantidad };
+    if (d.precioCompra != null) datos['precioCompra'] = d.precioCompra;
+    if (d.motivo?.trim()) datos['motivo'] = d.motivo.trim();
+    const stock = Math.round((r.stock + d.cantidad) * 100) / 100;
+    await this.movimientoStock(
+      r,
+      { id: uuid(), tipo: 'repuesto.entrada', ref: r.id, datos, descripcion: `Entrada de ${d.cantidad} × ${r.nombre}` },
+      { ...r, stock, ...(d.precioCompra != null ? { precioCompra: d.precioCompra } : {}) },
+      { tipo: 'ENTRADA', cantidad: d.cantidad, stockResultante: stock, motivo: d.motivo?.trim() || 'Compra / reposición' },
+    );
+  }
+
+  /** Ajuste por conteo físico (solo administrador, con o sin conexión). */
+  async ajustarStock(r: Repuesto, d: { stockReal: number; motivo: string }) {
+    if (!(d.stockReal >= 0)) throw new Error('El stock contado no puede ser negativo');
+    if (d.motivo.trim().length < 3) throw new Error('Indique el motivo del ajuste');
+    const diferencia = Math.round((d.stockReal - r.stock) * 100) / 100;
+    if (diferencia === 0) throw new Error('El stock ya coincide con el conteo');
+    await this.movimientoStock(
+      r,
+      {
+        id: uuid(),
+        tipo: 'repuesto.ajuste',
+        ref: r.id,
+        datos: { stockReal: d.stockReal, motivo: d.motivo.trim() },
+        descripcion: `Ajuste de ${r.nombre} a ${d.stockReal}`,
+      },
+      { ...r, stock: d.stockReal },
+      { tipo: 'AJUSTE', cantidad: diferencia, stockResultante: d.stockReal, motivo: d.motivo.trim() },
+    );
+  }
+
+  private async movimientoStock(
+    previo: Repuesto,
+    op: Operacion,
+    nuevo: Repuesto,
+    mov: Pick<MovimientoInventario, 'tipo' | 'cantidad' | 'stockResultante' | 'motivo'>,
+  ) {
+    const u = this.auth.usuario()!;
+    const kardex = await this.kardexLocal(previo.id);
+    const guardarKardex = (lista: MovimientoInventario[]) =>
+      db.meta.put({ clave: `kardex:${previo.id}`, valor: JSON.stringify(lista) });
+    await this.ejecutarSimple(
+      [op],
+      async () => {
+        await db.repuestos.put(nuevo);
+        await guardarKardex([
+          { ...mov, id: op.id, ordenId: null, fecha: ahora(), usuario: { id: u.id, nombre: u.nombre } },
+          ...kardex,
+        ]);
+      },
+      () => this.detalleRepuesto(previo.id),
+      async () => {
+        await db.repuestos.put(previo);
+        await guardarKardex(kardex);
+      },
+    );
+  }
+
+  private async kardexLocal(id: string): Promise<MovimientoInventario[]> {
+    const m = await db.meta.get(`kardex:${id}`);
+    return m ? JSON.parse(m.valor) : [];
+  }
+
+  /**
+   * Igual que `ejecutar` pero para datos que no son órdenes: encola, aplica en
+   * la copia local y, con conexión, sincroniza. Si el servidor rechaza, se
+   * deshace el cambio local y se informa al usuario.
+   */
+  private async ejecutarSimple(
+    ops: Operacion[],
+    aplicarLocal: () => Promise<unknown>,
+    refrescar: () => Promise<unknown>,
+    deshacer: () => Promise<unknown>,
+  ) {
+    await this.sync.encolar(ops);
+    await aplicarLocal();
+    if (!this.conexion.enLinea()) return;
+
+    const resultados = await this.sync.sincronizar();
+    const fallo = ops.map((op) => resultados.get(op.id)).find((r) => r && !r.ok && !r.reintentar);
+    if (fallo) {
+      for (const op of ops) await this.sync.descartarConflicto(op.id);
+      await deshacer();
+      throw new Error(fallo.error ?? 'El servidor rechazó la operación');
+    }
+    if (ops.every((op) => resultados.get(op.id)?.ok) && !(await this.sync.hayPendientes())) {
+      await refrescar().catch((err) => {
+        if (!esSinConexion(err)) console.error(err);
+      });
+    }
   }
 
   // ============================================================ auxiliares

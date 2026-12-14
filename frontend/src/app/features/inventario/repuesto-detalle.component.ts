@@ -3,8 +3,7 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { irAFragmento } from '../../core/whatsapp';
-import { firstValueFrom } from 'rxjs';
-import { RepuestosApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { CATEGORIA_TEXTO, MovimientoInventario, Repuesto } from '../../core/models';
@@ -169,7 +168,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
   `,
 })
 export class RepuestoDetalleComponent implements OnInit {
-  private readonly api = inject(RepuestosApi);
+  private readonly datos = inject(DatosService);
   readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
 
@@ -190,7 +189,7 @@ export class RepuestoDetalleComponent implements OnInit {
 
   async cargar() {
     try {
-      const d = await firstValueFrom(this.api.detalle(this.id()));
+      const d = await this.datos.detalleRepuesto(this.id());
       this.repuesto.set(d.repuesto);
       this.movimientos.set(d.movimientos);
       // Enlace "Registrar entrada" desde Notificaciones.
@@ -202,28 +201,31 @@ export class RepuestoDetalleComponent implements OnInit {
 
   registrarEntrada() {
     const { cantidad, precioCompra, motivo } = this.entrada;
+    const r = this.repuesto()!;
     this.ejecutar(
-      this.api.entrada(this.id(), {
-        cantidad: Number(cantidad),
-        ...(precioCompra != null ? { precioCompra: Number(precioCompra) } : {}),
-        ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
-      }),
+      () =>
+        this.datos.registrarEntrada(r, {
+          cantidad: Number(cantidad),
+          precioCompra: precioCompra != null && (precioCompra as unknown) !== '' ? Number(precioCompra) : null,
+          motivo,
+        }),
       () => (this.entrada = { cantidad: 0, precioCompra: null, motivo: '' }),
     );
   }
 
   ajustar() {
+    const r = this.repuesto()!;
     this.ejecutar(
-      this.api.ajuste(this.id(), { stockReal: Number(this.ajuste.stockReal), motivo: this.ajuste.motivo.trim() }),
+      () => this.datos.ajustarStock(r, { stockReal: Number(this.ajuste.stockReal), motivo: this.ajuste.motivo }),
       () => (this.ajuste = { stockReal: null, motivo: '' }),
     );
   }
 
-  private async ejecutar(peticion: ReturnType<RepuestosApi['entrada']>, limpiar: () => void) {
+  private async ejecutar(accion: () => Promise<void>, limpiar: () => void) {
     this.procesando.set(true);
     this.error.set(null);
     try {
-      await firstValueFrom(peticion);
+      await accion();
       limpiar();
       await this.cargar();
     } catch (err) {

@@ -8,12 +8,13 @@ import {
   combineLatest,
   debounceTime,
   distinctUntilChanged,
+  from,
   of,
   startWith,
   switchMap,
   tap,
 } from 'rxjs';
-import { ClientesApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { Cliente } from '../../core/models';
 
@@ -79,7 +80,7 @@ import { Cliente } from '../../core/models';
   `,
 })
 export class ClientesListaComponent {
-  private readonly api = inject(ClientesApi);
+  private readonly datos = inject(DatosService);
 
   readonly busqueda = new FormControl('', { nonNullable: true });
   readonly verInactivos = new FormControl(false, { nonNullable: true });
@@ -102,7 +103,7 @@ export class ClientesListaComponent {
           this.error.set(null);
         }),
         switchMap(([q, inactivos]) =>
-          this.api.buscar(q, inactivos).pipe(
+          from(this.datos.listarClientes(q, inactivos)).pipe(
             catchError((err) => {
               this.error.set(mensajeError(err));
               return of([]);

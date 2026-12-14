@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { VehiculosApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { ESTADO_INFO } from '../../core/estados';
 import { FichaVehiculo, formatoNumero } from '../../core/models';
@@ -124,7 +124,7 @@ import { IconoComponent } from '../../layout/icono.component';
   `,
 })
 export class VehiculoFichaComponent implements OnInit {
-  private readonly api = inject(VehiculosApi);
+  private readonly datos = inject(DatosService);
 
   readonly id = input.required<string>();
   readonly info = ESTADO_INFO;
@@ -133,9 +133,9 @@ export class VehiculoFichaComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   ngOnInit() {
-    this.api.ficha(this.id()).subscribe({
-      next: (f) => this.ficha.set(f),
-      error: (err) => this.error.set(mensajeError(err)),
-    });
+    this.datos
+      .fichaVehiculo(this.id())
+      .then((f) => this.ficha.set(f))
+      .catch((err) => this.error.set(mensajeError(err)));
   }
 }

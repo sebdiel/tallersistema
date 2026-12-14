@@ -7,12 +7,13 @@ import {
   catchError,
   debounceTime,
   distinctUntilChanged,
+  from,
   of,
   startWith,
   switchMap,
   tap,
 } from 'rxjs';
-import { VehiculosApi } from '../../core/api.service';
+import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { Vehiculo } from '../../core/models';
 
@@ -63,7 +64,7 @@ import { Vehiculo } from '../../core/models';
   `,
 })
 export class VehiculosListaComponent {
-  private readonly api = inject(VehiculosApi);
+  private readonly datos = inject(DatosService);
 
   readonly busqueda = new FormControl('', { nonNullable: true });
   readonly vehiculos = signal<Vehiculo[]>([]);
@@ -81,7 +82,7 @@ export class VehiculosListaComponent {
           this.error.set(null);
         }),
         switchMap((q) =>
-          this.api.buscar(q).pipe(
+          from(this.datos.buscarVehiculos(q)).pipe(
             catchError((err) => {
               this.error.set(mensajeError(err));
               return of([]);
