@@ -314,8 +314,30 @@ import { IconoComponent } from '../../layout/icono.component';
         margin: 0;
       }
       .dos-col {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px;
       }
+    }
+    /* Celular (solo pantalla): comprobante compacto */
+    @media screen and (max-width: 600px) {
+      .barra-acciones { padding: 6px 8px !important; gap: 6px !important; flex-wrap: nowrap !important; }
+      .barra-acciones .btn { min-height: 32px; padding: 0 8px; font-size: 0.72rem; white-space: nowrap; }
+      .hoja { padding: 12px 10px !important; font-size: 0.75rem; }
+      .hoja h1 { font-size: 0.95rem !important; margin: 0; }
+      .hoja h2 { font-size: 0.62rem !important; margin: 8px 0 2px !important; }
+      .cabecera { gap: 8px; padding-bottom: 8px !important; margin-bottom: 8px !important; }
+      .titulo-doc { font-size: 0.68rem !important; }
+      .numero { font-size: 1rem !important; }
+      .estado, .codigo { font-size: 0.65rem !important; }
+      .hoja h3, .hoja .etiqueta { font-size: 0.62rem !important; margin: 6px 0 2px !important; }
+      .hoja p, .hoja div { line-height: 1.3; }
+      .detalle { font-size: 0.68rem !important; margin-top: 8px !important; }
+      .detalle th { font-size: 0.55rem !important; padding: 4px 2px !important; }
+      .detalle td { padding: 4px 2px !important; }
+      .totales { font-size: 0.72rem !important; margin-top: 6px !important; }
+      .total { font-size: 0.8rem !important; }
+      .firmas { margin-top: 24px !important; gap: 12px !important; font-size: 0.65rem; }
+      .pie { margin-top: 12px; font-size: 0.62rem; }
     }
     @media print {
       :host {

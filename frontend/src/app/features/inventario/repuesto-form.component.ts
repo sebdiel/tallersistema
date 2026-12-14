@@ -89,6 +89,16 @@ import { CATEGORIAS, UNIDADES } from '../../core/models';
       </form>
     </div>
   `,
+  styles: `
+    @media (max-width: 640px) {
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
+      .grid-2 > .campo:nth-child(2) { grid-column: 1 / -1; }
+      .campo label { font-size: 0.72rem !important; margin-bottom: 2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .campo input, .campo select { height: 34px !important; min-height: 34px !important; padding: 0 8px !important; font-size: 0.85rem !important; }
+      .card { padding: 10px 12px !important; }
+      .acciones .btn { height: 36px !important; min-height: 36px !important; font-size: 0.85rem !important; }
+    }
+  `,
 })
 export class RepuestoFormComponent implements OnInit {
   private readonly api = inject(RepuestosApi);

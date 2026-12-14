@@ -124,6 +124,14 @@ import { CATEGORIAS, CATEGORIA_TEXTO, Repuesto } from '../../core/models';
       .filtros-inv label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .filtros-inv select { min-height: 36px; padding: 4px 8px; font-size: 0.85rem; }
       .solo-bajo { margin: 8px 0 !important; font-size: 0.85rem; }
+      /* Lista de repuestos compacta. */
+      :host .lista { gap: 6px !important; }
+      :host .lista .item { padding: 7px 10px !important; gap: 8px; align-items: center; }
+      :host .lista .item > div:first-child { min-width: 0; }
+      :host .lista .item-titulo { font-size: 0.84rem !important; line-height: 1.25; }
+      :host .lista .item-sub { font-size: 0.7rem !important; line-height: 1.35; }
+      :host .lista .item > div:first-child .item-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      :host .lista .item > div:last-child > div:first-child { font-size: 0.85rem; font-weight: 600; }
     }
   `,
 })

@@ -193,6 +193,26 @@ import { IconoComponent } from '../../layout/icono.component';
     </div>
   `,
   styles: `
+    @media (max-width: 640px) {
+      .card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      .card h2 { font-size: 0.9rem !important; margin-bottom: 4px !important; }
+      .fila-opcion { padding: 7px 0 !important; gap: 8px !important; }
+      .fila-opcion strong, .fila-opcion h3 { font-size: 0.85rem !important; }
+      .fila-opcion .item-sub, .card > .item-sub, .card p.item-sub { font-size: 0.7rem !important; line-height: 1.25; margin: 2px 0 !important; }
+      .fila-opcion .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 0.75rem !important; white-space: nowrap; flex-shrink: 0; }
+      .campo { margin-bottom: 6px !important; margin-top: 0 !important; }
+      .campo label { font-size: 0.72rem !important; margin-bottom: 2px !important; }
+      .campo input, .campo select, input.buscador { height: 34px !important; min-height: 34px !important; padding: 0 8px !important; font-size: 0.85rem !important; }
+      .grid-2 { grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
+      .acciones .btn { height: 34px !important; min-height: 34px !important; font-size: 0.8rem !important; }
+      .tabla { font-size: 0.75rem !important; }
+      .tabla th { font-size: 0.55rem !important; padding: 4px 3px !important; }
+      .tabla td { padding: 4px 3px !important; }
+      .tabla .btn, .tabla button { height: 26px !important; min-height: 26px !important; padding: 0 7px !important; font-size: 0.68rem !important; font-family: var(--sans, inherit) !important; margin: 1px 0 !important; }
+      .tabla td:last-child { white-space: nowrap; }
+      .encabezado .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 0.75rem !important; }
+      .mini { height: 28px !important; min-height: 28px !important; padding: 0 8px !important; font-size: 0.7rem !important; }
+    }
     .fila-opcion {
       display: flex;
       align-items: center;

@@ -66,6 +66,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
           <div class="grid-2">
             <section class="card" id="entrada">
               <h2>Registrar entrada (compra)</h2>
+              <div class="fila-mov">
               <div class="campo">
                 <label for="cant">Cantidad</label>
                 <input id="cant" type="number" min="0.01" inputmode="decimal" [(ngModel)]="entrada.cantidad" />
@@ -73,6 +74,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
               <div class="campo" style="margin-top: 8px">
                 <label for="pc">Nuevo precio de compra (opcional)</label>
                 <input id="pc" type="number" min="0" step="0.01" inputmode="decimal" [(ngModel)]="entrada.precioCompra" />
+              </div>
               </div>
               <div class="campo" style="margin-top: 8px">
                 <label for="me">Nota</label>
@@ -85,6 +87,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
 
             <section class="card">
               <h2>Ajuste por conteo físico</h2>
+              <div class="fila-mov angosta">
               <div class="campo">
                 <label for="real">Stock contado</label>
                 <input id="real" type="number" min="0" inputmode="decimal" [(ngModel)]="ajuste.stockReal" />
@@ -92,6 +95,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
               <div class="campo" style="margin-top: 8px">
                 <label class="req" for="ma">Motivo</label>
                 <input id="ma" [(ngModel)]="ajuste.motivo" placeholder="Inventario mensual, pérdida…" />
+              </div>
               </div>
               <div class="acciones">
                 <button class="btn btn-sec" [disabled]="procesando() || ajuste.stockReal == null || ajuste.motivo.trim().length < 3" (click)="ajustar()">
@@ -140,6 +144,28 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
         <p class="vacio">Cargando…</p>
       }
     </div>
+  `,
+  styles: `
+    @media (max-width: 640px) {
+      .fila-mov { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; }
+      .fila-mov.angosta { grid-template-columns: 96px 1fr; }
+      .card .campo { margin-top: 6px !important; }
+      .card input { height: 34px !important; min-height: 34px !important; padding: 0 10px !important; font-size: 0.85rem !important; }
+      .card label { font-size: 0.72rem !important; margin-bottom: 2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+      .card h2 { font-size: 0.88rem !important; margin-bottom: 4px !important; }
+      .acciones { margin-top: 8px !important; }
+      .acciones .btn { width: 100%; height: 34px !important; min-height: 34px !important; font-size: 0.82rem !important; }
+      .grid-2 { gap: 10px !important; }
+      .datos { grid-template-columns: 118px minmax(0, 1fr) !important; gap: 2px 8px !important; }
+      .datos dt { font-size: 0.72rem !important; white-space: nowrap; line-height: 1.6; }
+      .datos dd { font-size: 0.8rem !important; line-height: 1.5; }
+      .card { padding: 8px 12px !important; margin-bottom: 10px !important; }
+      .encabezado { gap: 8px; margin-bottom: 8px !important; }
+      .encabezado a:not(.btn) { font-size: 0.78rem; }
+      .encabezado h1 { font-size: 0.98rem !important; }
+      .encabezado .item-sub { font-size: 0.68rem !important; }
+      .encabezado .btn { height: 30px !important; min-height: 30px !important; padding: 0 10px !important; font-size: 0.75rem !important; }
+    }
   `,
 })
 export class RepuestoDetalleComponent implements OnInit {

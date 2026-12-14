@@ -109,6 +109,100 @@ import {
     .paso.hecho { border-top-color: #a37a00; color: var(--texto); }
     .paso.actual { border-top-color: #f5b301; color: #f5b301; font-weight: 700; }
     .paso b { display: block; font-size: 0.95rem; }
+    /* Celular: detalle de la orden compacto. */
+    @media (max-width: 640px) {
+      .pasos { gap: 2px; margin-bottom: 10px; }
+      .paso { min-width: 0; font-size: 0.6rem; padding-top: 5px; line-height: 1.15; }
+      .paso b { font-size: 0.8rem; }
+      :host .card { padding: 10px 12px; margin-bottom: 10px; }
+      :host .card h2 { margin-bottom: 6px; }
+      :host .datos { grid-template-columns: 96px minmax(0, 1fr); gap: 4px 8px; }
+      :host .datos dt { font-size: 0.62rem; letter-spacing: 0.02em; padding-top: 2px; }
+      :host .datos dd { font-size: 0.85rem; }
+      :host .datos input[type='date'] { min-height: 32px; padding: 2px 8px; font-size: 0.85rem; }
+      :host .card .btn { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
+      :host .card h2 { font-size: 0.92rem; }
+      :host label { font-size: 0.78rem; margin-bottom: 3px; }
+      :host select, :host input:not([type='checkbox']):not([type='radio']) { min-height: 36px !important; height: 36px; padding: 2px 10px !important; }
+      textarea { min-height: 56px !important; height: 56px; padding: 6px 10px !important; }
+      :host .grid-2 { gap: 10px !important; }
+      :host section.card, :host .card { margin-top: 0; margin-bottom: 10px !important; }
+      .detalle-presupuesto > summary { padding: 9px 12px; font-size: 0.85rem; }
+      .detalle-presupuesto > summary span { font-size: 0.72rem; }
+      .descuento input { width: 70px; }
+      .descuento button { min-height: 32px; padding: 0 10px; font-size: 0.78rem; }
+      :host .linea-tiempo li { padding-bottom: 8px; }
+      :host .linea-tiempo strong { font-size: 0.85rem; }
+      :host .linea-tiempo .item-sub { font-size: 0.7rem; }
+      :host .tabla { font-size: 0.8rem; }
+      .cab-botones .btn { min-height: 32px; padding: 0 10px; font-size: 0.78rem; }
+      /* Encabezado de la orden */
+      :host .encabezado { align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+      :host .encabezado > div > a { font-size: 0.8rem; }
+      :host .cabecera-ot { gap: 5px; }
+      :host .cabecera-ot h1 { font-size: 1.05rem; }
+      :host .cabecera-ot .placa { font-size: 0.7rem; padding: 1px 6px; }
+      :host .cabecera-ot .estado-ot { font-size: 0.65rem; padding: 1px 7px; }
+      :host .encabezado > .btn { min-height: 32px; padding: 0 10px; font-size: 0.75rem; }
+      /* Siguiente paso */
+      :host .acciones-estado { gap: 6px; }
+      :host .acciones-estado .btn { min-height: 34px; padding: 0 10px; font-size: 0.78rem; }
+      /* Textos de solo lectura y totales */
+      :host .card p, :host .card .valor { font-size: 0.85rem; }
+      :host .datos dd.num, :host .datos .num { font-size: 0.82rem; }
+      .descuento input { height: 30px !important; min-height: 30px !important; }
+      .aviso-compacto > summary { padding: 7px 10px; font-size: 0.82rem; }
+      :host .card input.buscador, :host .card select.buscador, :host .card input:not([type='checkbox']):not([type='radio']), :host .card select { height: 36px !important; min-height: 36px !important; }
+      /* Un solo tamaño de letra en toda la orden */
+      :host .card, :host .card dd, :host .card p, :host .card select, :host .card input, :host .card textarea,
+      :host .card .btn, :host .card label, :host .detalle-presupuesto > summary, :host .aviso-compacto > summary { font-size: 0.85rem !important; }
+      :host .datos dt { font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 0.85rem !important; color: var(--texto-suave); }
+      :host .datos { grid-template-columns: 104px minmax(0, 1fr); gap: 5px 10px; }
+      :host .card .item-sub, :host .linea-tiempo .item-sub { font-size: 0.75rem !important; }
+      /* Ventanas emergentes (agregar/editar repuestos, servicios…) */
+      .modal-form { padding: 14px; border-radius: 14px; }
+      .modal-form-cab h2 { font-size: 0.95rem; }
+      .modal-form input, .modal-form select, .modal-form textarea, .modal-form .btn, .modal-form label { font-size: 0.85rem !important; }
+      .modal-form input, .modal-form select, .modal-form .btn { height: 36px !important; min-height: 36px !important; padding-top: 2px; padding-bottom: 2px; }
+      .modal-form .agregar { display: grid !important; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+      .modal-form .agregar .campo:first-child { grid-column: 1 / -1; }
+      .modal-form .agregar select { width: 100%; }
+      .modal-form { padding: 10px 12px !important; }
+      .modal-form-cab { margin-bottom: 6px !important; }
+      .modal-form-cab h2 { font-size: 0.88rem !important; margin: 0; }
+      .modal-form .cerrar { width: 28px; height: 28px; }
+      .modal-form input, .modal-form select, .modal-form .btn { height: 32px !important; min-height: 32px !important; }
+      .modal-form .buscador { margin-bottom: 6px !important; }
+      .modal-form label { font-size: 0.7rem !important; margin-bottom: 2px !important; }
+      .modal-form .agregar { gap: 6px !important; grid-template-columns: 90px 1fr !important; }
+      .modal-form .agregar .btn { width: 100%; }
+      .modal-form .item-sub { display: none !important; }
+      .modal-form .sugerencias .item-sub, .modal-form .vacio { display: block !important; font-size: 0.7rem !important; }
+      .modal-form input.buscador, .modal-form .campo input, .modal-form .campo select { height: 32px !important; min-height: 32px !important; font-size: 0.85rem !important; padding: 0 10px !important; }
+      .modal-form > .btn, .modal-form button.btn { height: 34px !important; min-height: 34px !important; }
+      .modal-form label { margin-top: 2px; }
+      .modal-form .campo { margin-bottom: 6px !important; }
+      .modal-form .grid-2 { gap: 6px !important; }
+      .modal-form .sugerencias { padding: 4px !important; gap: 4px !important; border-radius: 10px; margin-bottom: 6px !important; max-height: 150px; overflow-y: auto; }
+      .modal-form .sug { padding: 6px 8px !important; border-radius: 8px; min-height: 0 !important; }
+      .modal-form .sug-nombre { font-size: 0.82rem !important; }
+      .modal-form .pill { font-size: 0.68rem !important; padding: 1px 6px !important; }
+      .modal-form > .btn, .modal-form .acciones .btn { margin-top: 4px; }
+      /* Tablas de repuestos y servicios */
+      :host .card .tabla { display: table !important; width: 100% !important; min-width: 0 !important; overflow: visible !important; font-size: 0.78rem !important; }
+      :host .card .tabla th { font-size: 0.58rem !important; padding: 4px 3px !important; letter-spacing: 0; white-space: nowrap; }
+      :host .card .tabla td { padding: 5px 3px !important; font-size: 0.78rem !important; line-height: 1.25; vertical-align: top; }
+      :host .card .tabla td.num { white-space: nowrap; }
+      :host .card .tabla .item-sub { font-size: 0.65rem !important; }
+      :host .card .tabla tfoot td, :host .card .tabla tr:last-child th { font-size: 0.62rem !important; }
+      .btn-icono { width: 26px !important; height: 26px !important; min-height: 26px !important; font-size: 0.8rem; padding: 0 !important; }
+      :host .card td.num .btn-icono + .btn-icono { margin-left: 2px; }
+      .detalle-contenido .card { padding: 8px 10px !important; }
+      .cab-seccion { margin-bottom: 4px; gap: 6px; }
+      .cab-seccion h2 { font-size: 0.85rem !important; }
+      :host .card h2[style] { margin-top: 10px !important; }
+      :host .card p.item-sub[style] { margin-top: 8px !important; }
+    }
     .cabecera-ot {
       display: flex;
       flex-wrap: wrap;

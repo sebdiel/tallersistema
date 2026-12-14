@@ -268,6 +268,23 @@ const aIso = (d: Date) =>
     }
     /* Celular: accesos compactos, 3 por fila (ícono + nombre). */
     @media (max-width: 640px) {
+      /* Accesos: todos los cuadros del mismo tamaño */
+      .accesos { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-auto-rows: 66px !important; gap: 6px !important; }
+      .accesos .acceso { height: 66px !important; border-radius: 12px !important; min-height: 0 !important; padding: 8px 4px !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+      .accesos .acceso app-icono, .accesos .acceso .icono { font-size: 1rem !important; }
+      .accesos .acceso .item-titulo, .accesos .acceso strong, .accesos .acceso span:not(.icono) { font-size: 0.62rem !important; line-height: 1.1; }
+      /* Agenda de entregas compacta */
+      .agenda { padding: 10px 12px !important; }
+      .agenda-cab { margin-bottom: 6px !important; gap: 6px; }
+      .agenda-cab h2 { font-size: 0.9rem !important; }
+      .chip-atraso { font-size: 0.68rem !important; padding: 2px 8px !important; }
+      .dias { gap: 5px !important; padding-bottom: 4px !important; }
+      .dia { min-width: 52px !important; width: 52px; flex: 0 0 52px !important; padding: 4px 2px !important; border-radius: 10px !important; }
+      .dsem, .dmes { font-size: 0.58rem !important; }
+      .dia strong, .dia .cifra { font-size: 1rem !important; line-height: 1.1; }
+      .destado { font-size: 0.58rem !important; }
+      .dia-titulo { font-size: 0.8rem !important; margin: 8px 0 4px !important; }
+      .agenda .vacio { padding: 10px 0 !important; font-size: 0.78rem !important; }
       .accesos {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;

@@ -164,12 +164,34 @@ summary {
 /* Celular: tarjetas de indicadores compactas, 2 por fila. */
 @media (max-width: 640px) {
   .kpis {
-    gap: 8px;
+    gap: 6px;
+    margin-bottom: 10px;
   }
   .kpis .kpi {
-    padding: 12px;
-    gap: 2px;
+    padding: 8px 10px;
+    gap: 1px;
   }
+  .encabezado h1 { font-size: 1.05rem; }
+  .filtros-periodo { gap: 6px; margin-bottom: 8px; }
+  .filtros button { min-height: 30px; padding: 0 10px; font-size: 0.75rem; }
+  .rango { font-size: 0.75rem; width: 100%; }
+  .rango input { min-height: 32px; padding: 2px 6px; font-size: 0.78rem; flex: 1; min-width: 0; }
+  .periodo { margin-bottom: 8px; font-size: 0.7rem; }
+  .rejilla { gap: 10px; }
+  .rejilla .card { padding: 10px 12px; }
+  .rejilla .card h2 { font-size: 0.88rem; margin: 0 0 6px; }
+  .grafica { height: 190px; }
+  .grafica.corta { height: 160px; }
+  details { font-size: 0.75rem; margin-top: 4px; }
+  .rejilla .item-sub { font-size: 0.7rem; }
+  .abiertas { gap: 6px; }
+  .abierta { padding: 6px 8px; gap: 2px; }
+  .cifra { font-size: 1.15rem; }
+  .fila { font-size: 0.78rem; padding: 4px 0; }
+  .rejilla .tabla { font-size: 0.75rem; }
+  .rejilla .tabla th, .rejilla .tabla td { padding: 4px 4px; }
+  .datos dt, .datos dd { font-size: 0.78rem; }
+  .etiqueta { font-size: 0.7rem; }
   .kpis .kpi-titulo {
     font-size: 0.66rem;
     letter-spacing: 0.02em;

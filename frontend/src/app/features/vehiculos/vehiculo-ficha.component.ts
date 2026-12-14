@@ -101,6 +101,27 @@ import { IconoComponent } from '../../layout/icono.component';
       }
     </div>
   `,
+  styles: `
+    @media (max-width: 640px) {
+      :host .card { padding: 8px 12px !important; margin-bottom: 10px !important; }
+      :host .grid-2 { gap: 10px !important; }
+      :host .card h2 { font-size: 0.88rem !important; margin: 0 0 4px !important; }
+      :host .datos { grid-template-columns: 104px minmax(0, 1fr) !important; gap: 2px 8px !important; }
+      :host .datos dt { font-size: 0.74rem !important; line-height: 1.6; }
+      :host .datos dd { font-size: 0.8rem !important; line-height: 1.5; }
+      :host .encabezado { gap: 8px; margin-bottom: 8px !important; }
+      :host .encabezado a:not(.btn) { font-size: 0.78rem; }
+      :host .encabezado h1 { font-size: 1rem !important; }
+      :host .encabezado .placa { font-size: 0.9rem !important; }
+      :host .lista { gap: 6px !important; }
+      :host .lista .item { padding: 6px 10px !important; gap: 6px; }
+      :host .lista .item-titulo { font-size: 0.82rem !important; }
+      :host .lista .item-sub { font-size: 0.72rem !important; line-height: 1.35; }
+      :host .lista .estado-ot { font-size: 0.62rem !important; padding: 2px 7px !important; white-space: nowrap; }
+      :host .acciones { gap: 8px !important; margin-top: 6px; }
+      :host .acciones .btn { flex: 1; height: 36px !important; min-height: 36px !important; padding: 0 10px !important; font-size: 0.8rem !important; }
+    }
+  `,
 })
 export class VehiculoFichaComponent implements OnInit {
   private readonly api = inject(VehiculosApi);
