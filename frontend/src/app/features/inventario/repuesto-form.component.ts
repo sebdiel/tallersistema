@@ -84,7 +84,7 @@ import { SelectorComponent } from '../../shared/selector.component';
   `,
   styles: `
     @media (max-width: 640px) {
-      .grid-2 { display: grid; grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px 8px !important; }
       .grid-2 > .campo:nth-child(2) { grid-column: 1 / -1; }
       .campo label { font-size: 0.72rem !important; margin-bottom: 2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
       .campo input { height: 34px !important; min-height: 34px !important; padding: 0 8px !important; font-size: 0.85rem !important; }

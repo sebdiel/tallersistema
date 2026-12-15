@@ -84,12 +84,22 @@ h2 {
 .grid-2 {
   display: grid;
   gap: 12px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Nada puede ensanchar la página: en el celular eso descoloca la barra de abajo. */
+.campo,
+.campo input {
+  min-width: 0;
+}
+
+canvas {
+  max-width: 100%;
 }
 
 @media (min-width: 640px) {
   .grid-2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pagina {
     padding: 24px;
@@ -901,7 +911,7 @@ body {
     padding: 10px 12px;
   }
   form.card .grid-2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px 8px;
   }
   form.card .campo {

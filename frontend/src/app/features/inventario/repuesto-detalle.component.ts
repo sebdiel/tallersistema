@@ -146,7 +146,7 @@ const TIPO_TEXTO: Record<MovimientoInventario['tipo'], string> = {
   `,
   styles: `
     @media (max-width: 640px) {
-      .fila-mov { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; }
+      .fila-mov { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; }
       .fila-mov.angosta { grid-template-columns: 96px 1fr; }
       .card .campo { margin-top: 6px !important; }
       .card input { height: 34px !important; min-height: 34px !important; padding: 0 10px !important; font-size: 0.85rem !important; }

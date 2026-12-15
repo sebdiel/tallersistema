@@ -116,7 +116,7 @@ import { SelectorComponent } from '../../shared/selector.component';
       .categoria .item-sub { font-size: 0.66rem; }
       .buscador { min-height: 38px; }
       /* Filtros en dos columnas y sin etiquetas: la opción ya dice qué es. */
-      .filtros-inv { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px !important; }
+      .filtros-inv { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px !important; }
       .filtros-inv label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .solo-bajo { margin: 8px 0 !important; font-size: 0.85rem; }
       /* Lista de repuestos compacta. */
