@@ -55,7 +55,7 @@
           <app-icono class="icono" [nombre]="item.icono" />
           <span>{{ item.texto }}</span>
           @if (item.ruta === '/notificaciones' && alertas.cantidad()) {
-            <b class="contador-alertas">{{ alertas.cantidad() }}</b>
+            <b class="contador-alertas">{{ alertas.cantidad() > 99 ? '99+' : alertas.cantidad() }}</b>
           }
         </a>
       }
@@ -65,7 +65,7 @@
           <app-icono class="icono" nombre="mas" />
           <span>Más</span>
           @if (alertas.cantidad()) {
-            <b class="contador-alertas">{{ alertas.cantidad() }}</b>
+            <b class="contador-alertas">{{ alertas.cantidad() > 99 ? '99+' : alertas.cantidad() }}</b>
           }
         </button>
       }
@@ -79,7 +79,7 @@
             <app-icono class="icono" [nombre]="item.icono" />
             <span>{{ item.texto }}</span>
             @if (item.ruta === '/notificaciones' && alertas.cantidad()) {
-              <b class="contador-alertas">{{ alertas.cantidad() }}</b>
+              <b class="contador-alertas">{{ alertas.cantidad() > 99 ? '99+' : alertas.cantidad() }}</b>
             }
           </a>
         }
