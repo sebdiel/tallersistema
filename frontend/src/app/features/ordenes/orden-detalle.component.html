@@ -65,7 +65,7 @@
                 @default { Motivo para reabrir }
               }
             </label>
-            <textarea id="motivo" rows="2" [(ngModel)]="comentario"></textarea>
+            <textarea id="motivo" rows="2" [class.marca-error]="campoError() === 'motivo'" [(ngModel)]="comentario"></textarea>
             @if (destino === 'CANCELADO' && o.repuestos?.length) {
               <span class="item-sub">Los repuestos registrados volverán al inventario.</span>
             }
@@ -131,7 +131,7 @@
           <dt>Entrega</dt>
           <dd id="entrega">
             @if (editable()) {
-              <input type="date" class="fecha-entrega" [value]="o.fechaEntregaEstimada ?? ''" [disabled]="procesando()"
+              <input type="date" class="fecha-entrega" [class.marca-error]="campoError() === 'entrega'" [value]="o.fechaEntregaEstimada ?? ''" [disabled]="procesando()"
                 (change)="cambiarEntrega($any($event.target).value)" />
             } @else {
               {{ o.fechaEntregaEstimada ? (o.fechaEntregaEstimada + 'T12:00:00' | date: 'dd/MM/yyyy') : 'Sin fecha' }}
@@ -155,7 +155,7 @@
       <section class="card">
         <h2>Mecánico</h2>
         @if (editable()) {
-          <app-selector idCampo="mecanico" etiqueta="Mecánico" [opciones]="opcionesMecanico()" [valor]="o.mecanicoId ?? ''"
+          <app-selector idCampo="mecanico" [class.marca-error]="campoError() === 'mecanico'" etiqueta="Mecánico" [opciones]="opcionesMecanico()" [valor]="o.mecanicoId ?? ''"
             [vacio]="o.mecanico?.nombre ?? 'Sin asignar'" [deshabilitado]="procesando()" (elegido)="asignar($event)" />
         } @else {
           <p style="margin: 0">{{ o.mecanico?.nombre ?? 'Sin asignar' }}</p>
@@ -169,7 +169,7 @@
         } @else {
         <h2 style="margin-top: 16px">Diagnóstico{{ o.tipoAtencion === 'DIRECTO' ? ' (opcional)' : '' }}</h2>
         @if (editable()) {
-          <textarea class="buscador" rows="4" [(ngModel)]="diagnostico" [disabled]="procesando()" placeholder="Qué encontró el mecánico y qué se hará"></textarea>
+          <textarea class="buscador" rows="4" [class.marca-error]="campoError() === 'diagnostico'" [(ngModel)]="diagnostico" [disabled]="procesando()" placeholder="Qué encontró el mecánico y qué se hará"></textarea>
           <div class="acciones" style="margin-top: 8px">
             <button class="btn btn-sec" [disabled]="procesando() || diagnostico === (o.diagnostico ?? '')" (click)="guardarDiagnostico()">
               Guardar diagnóstico
@@ -183,12 +183,12 @@
     </div>
 
     @if (o.estado !== 'RECIBIDO') {
-      <details class="detalle-presupuesto">
+      <details #detalle class="detalle-presupuesto">
         <summary>Ver detalle del presupuesto <span class="item-sub">Repuestos y servicios</span></summary>
         <div class="detalle-contenido">
     <!-- Repuestos utilizados: en diagnóstico/reparación, o como resumen si tiene -->
     @if (enTrabajo() || o.repuestos?.length) {
-    <section class="card">
+    <section class="card" [class.marca-error]="campoError() === 'repuestos'">
       <div class="cab-seccion">
         <h2>Repuestos utilizados</h2>
         @if (conRepuestos()) {
@@ -377,7 +377,7 @@
           </div>
           <div class="campo">
             <label [class.req]="pideMotivo()" for="edm">Motivo del cambio</label>
-            <input id="edm" [(ngModel)]="ed.motivo" placeholder="Ej.: el espejo costaba Bs 120, no 100" />
+            <input id="edm" [class.marca-error]="campoError() === 'motivoCambio'" [(ngModel)]="ed.motivo" placeholder="Ej.: el espejo costaba Bs 120, no 100" />
           </div>
           <div class="acciones">
             <button class="btn btn-sec" (click)="editando.set(null)">Volver</button>
@@ -458,7 +458,7 @@
           </div>
           <div class="campo">
             <label [class.req]="pideMotivo()" for="emo">Motivo del cambio</label>
-            <input id="emo" [(ngModel)]="ed.motivo" placeholder="Ej.: el trabajo llevó más tiempo del previsto" />
+            <input id="emo" [class.marca-error]="campoError() === 'motivoCambio'" [(ngModel)]="ed.motivo" placeholder="Ej.: el trabajo llevó más tiempo del previsto" />
           </div>
           <div class="acciones">
             <button class="btn btn-sec" (click)="editando.set(null)">Volver</button>
@@ -478,7 +478,7 @@
     <!-- HU-19 / HU-21: costos y pagos -->
     @if (totales(); as t) {
       @if (o.estado !== 'RECIBIDO' || o.pagos?.length) {
-      <section class="card" id="pagos">
+      <section class="card" id="pagos" [class.marca-error]="campoError() === 'pagos'">
         <h2>{{ o.estado === 'RECIBIDO' ? 'Adelanto del cliente' : presupuestando() ? 'Presupuesto' : 'Costo y pagos' }}</h2>
         @if (o.estado === 'RECIBIDO') {
           <p class="item-sub" style="margin-top: 0">Si el cliente deja dinero a cuenta al dejar el vehículo, regístrelo aquí.</p>
@@ -496,7 +496,7 @@
           <dd class="num">
             @if (auth.tieneRol('ADMIN') && costosEditables()) {
               <span class="descuento">
-                − Bs <input type="number" min="0" step="1" [(ngModel)]="descuento" />
+                − Bs <input type="number" [class.marca-error]="campoError() === 'descuento'" min="0" step="1" [(ngModel)]="descuento" />
                 <button class="btn btn-sec" [disabled]="procesando() || descuento === o.descuento" (click)="aplicarDescuento()">Aplicar</button>
               </span>
             } @else {

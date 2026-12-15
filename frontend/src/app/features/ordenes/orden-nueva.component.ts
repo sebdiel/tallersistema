@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { mensajeError } from '../../core/auth.interceptor';
+import { CampoError, campoDelError } from '../../core/campo-error';
 import { ConexionService } from '../../core/conexion.service';
 import { DatosService } from '../../core/datos.service';
 import { Cliente, OrdenTrabajo, Vehiculo } from '../../core/models';
@@ -41,21 +43,15 @@ const hoyLocal = () => aIso(new Date());
           Sin conexión: la orden se guardará en este dispositivo y se enviará al servidor cuando vuelva internet.
         </div>
       }
-      @if (error()) {
-        <div class="alerta alerta-error">{{ error() }}</div>
-      }
 
       <!-- 1. Vehículo -->
       <section class="card">
         <h2>1. Tipo de atención</h2>
-        <div class="campo">
+        <div class="campo" [class.invalido]="form.controls.tipoAtencion.touched && form.controls.tipoAtencion.invalid">
           <label class="req" for="tipo-atencion">¿Qué atención necesita?</label>
           <app-selector idCampo="tipo-atencion" etiqueta="Tipo de atención" vacio="Seleccione el tipo de atención…"
             descripcionId="ayuda-tipo-atencion" [opciones]="opcionesAtencion" [formControl]="form.controls.tipoAtencion" />
           <span id="ayuda-tipo-atencion" class="item-sub">Servicio directo: trabajo solicitado, como cambio de aceite. Diagnóstico general: revisar el vehículo e identificar fallas antes de iniciar el trabajo.</span>
-          @if (form.controls.tipoAtencion.touched && form.controls.tipoAtencion.invalid) {
-            <span class="alerta alerta-error" role="alert">Seleccione el tipo de atención.</span>
-          }
         </div>
       </section>
       <section class="card">
@@ -63,7 +59,7 @@ const hoyLocal = () => aIso(new Date());
 
         @if (modo() === 'existente') {
           @if (vehiculo(); as v) {
-            <div class="item" style="box-shadow: none; border: 1px solid var(--borde)">
+            <div class="item" style="box-shadow: none; border: 1px solid var(--borde)" [class.marca-error]="campoError() === 'vehiculo'">
               <div>
                 <div class="item-titulo">{{ v.marca }} {{ v.modelo }} {{ v.anio ?? '' }}</div>
                 <div class="item-sub"><app-icono nombre="clientes" /> {{ v.cliente?.nombre }} · último km: {{ v.kilometraje }}</div>
@@ -80,6 +76,7 @@ const hoyLocal = () => aIso(new Date());
               <input
                 #buscadorVeh
                 class="buscador"
+                [class.marca-error]="intentado() || campoError() === 'vehiculo'"
                 placeholder="Busque por placa, cliente, teléfono o vehículo…"
                 autocapitalize="characters"
                 (input)="buscarVehiculo($any($event.target).value)"
@@ -152,7 +149,7 @@ const hoyLocal = () => aIso(new Date());
         <div class="grid-2" style="margin-top: 12px">
           <div class="campo">
             <label class="req" for="km">Kilometraje de ingreso</label>
-            <input id="km" type="number" inputmode="numeric" min="0" formControlName="kilometrajeIngreso" />
+            <input id="km" [class.marca-error]="campoError() === 'kilometraje'" type="number" inputmode="numeric" min="0" formControlName="kilometrajeIngreso" />
           </div>
           <!-- RN-27: lo que se le dijo al cliente "más o menos" -->
           <div class="campo">
@@ -176,7 +173,7 @@ const hoyLocal = () => aIso(new Date());
           </div>
           <div class="fila-fecha">
             <span class="item-sub">Otra fecha:</span>
-            <input type="date" [min]="hoy" [value]="entrega() ?? ''" (change)="elegirFecha($any($event.target).value)" />
+            <input type="date" [class.marca-error]="campoError() === 'entrega'" [min]="hoy" [value]="entrega() ?? ''" (change)="elegirFecha($any($event.target).value)" />
             @if (entrega()) {
               <span class="etiqueta-entrega">Entrega: {{ formatear(entrega()!) }}</span>
               <button type="button" class="btn btn-sec" style="min-height: 32px" (click)="entrega.set(null)">Quitar</button>
@@ -223,6 +220,10 @@ const hoyLocal = () => aIso(new Date());
           }
         </div>
 
+        <!-- Junto al botón: es donde está mirando quien acaba de enviar. -->
+        @if (error()) {
+          <div class="alerta alerta-error error-envio" role="alert">{{ error() }}</div>
+        }
         <div class="acciones">
           <a class="btn btn-sec" routerLink="/ordenes">Cancelar</a>
           <button class="btn" type="submit" [disabled]="guardando() || procesandoFotos()">
@@ -334,6 +335,7 @@ const hoyLocal = () => aIso(new Date());
     }
     .buscador-desplegable .flecha svg { transition: transform 0.15s ease; }
     .buscador-desplegable .flecha.abierta svg { transform: rotate(180deg); }
+    .error-envio { margin: 16px 0 0; }
     .fotos { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
     .fotos-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .fotos-cab strong { margin-right: 4px; font-size: 0.95rem; }
@@ -436,6 +438,10 @@ export class OrdenNuevaComponent implements OnInit {
   readonly procesandoFotos = signal(false);
   readonly errorFotos = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  /** Dato de la orden que se marca en rojo según el aviso. */
+  readonly campoError = computed(() => campoDelError(this.error()));
+  /** Ya se intentó abrir la orden: se marca también el vehículo si falta. */
+  readonly intentado = signal(false);
 
   // RN-26: agenda de entregas
   readonly hoy = hoyLocal();
@@ -481,6 +487,12 @@ export class OrdenNuevaComponent implements OnInit {
     costoEstimado: [null as number | null, Validators.min(0)],
   });
 
+  constructor() {
+    const c = this.form.controls;
+    c.tipoAtencion.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.corregido('tipo'));
+    c.kilometrajeIngreso.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.corregido('kilometraje'));
+  }
+
   async ngOnInit() {
     this.datos.agendaEntregas().then((a) => this.agenda.set(a)).catch(() => {});
     // ?placa=XXX preselecciona el vehículo (enlace desde la ficha del vehículo).
@@ -497,6 +509,7 @@ export class OrdenNuevaComponent implements OnInit {
 
   elegirFecha(fecha: string) {
     if (!fecha) return this.entrega.set(null);
+    this.corregido('entrega');
     if (fecha < this.hoy) return this.error.set('La fecha de entrega no puede ser anterior a hoy');
     this.elegirDia({ fecha, num: 0, semana: '', mes: '', ordenes: this.agenda()[fecha] ?? [] });
   }
@@ -525,7 +538,14 @@ export class OrdenNuevaComponent implements OnInit {
     }
   }
 
+  /** Al corregir el dato observado, el aviso ya no corresponde. */
+  private corregido(...campos: CampoError[]) {
+    const campo = this.campoError();
+    if (campo && campos.includes(campo)) this.error.set(null);
+  }
+
   elegirVehiculo(v: Vehiculo) {
+    this.corregido('vehiculo', 'kilometraje');
     this.vehiculo.set(v);
     this.form.controls.kilometrajeIngreso.setValue(v.kilometraje);
   }
@@ -622,9 +642,11 @@ export class OrdenNuevaComponent implements OnInit {
 
   async guardar() {
     if (this.procesandoFotos()) return;
+    // Marca de una vez todo lo que falta, aunque el aviso nombre solo lo primero.
+    this.form.markAllAsTouched();
+    this.intentado.set(true);
     const tipoAtencion = this.form.controls.tipoAtencion.value;
     if (tipoAtencion !== 'DIRECTO' && tipoAtencion !== 'REVISION') {
-      this.form.controls.tipoAtencion.markAsTouched();
       this.error.set('Seleccione el tipo de atención antes de abrir la orden');
       return;
     }
@@ -642,7 +664,6 @@ export class OrdenNuevaComponent implements OnInit {
         return this.error.set('Seleccione el propietario');
       }
     }
-    this.form.markAllAsTouched();
     if (this.form.invalid) return this.error.set('Revise el problema, el kilometraje y el costo estimado');
 
     this.guardando.set(true);

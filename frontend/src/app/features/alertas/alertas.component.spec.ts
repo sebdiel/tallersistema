@@ -58,20 +58,19 @@ describe('Notificaciones con acciones', () => {
     expect((f.nativeElement as HTMLElement).textContent).toContain('no tiene un teléfono válido');
   });
 
-  it('colorea por urgencia y agrupa los avisos repetidos', async () => {
+  it('separa por urgencia y agrupa los avisos repetidos', async () => {
     const f = await crear([
       aviso('ORDEN_ESTANCADA', 'e1'), aviso('ORDEN_ESTANCADA', 'e2'), aviso('ORDEN_ESTANCADA', 'e3'),
       aviso('ENTREGA_ATRASADA', 'a1'),
       { ...aviso('STOCK_BAJO', 's1'), mensaje: 'Sin stock: "Filtro"' },
     ]);
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('.chip.urgente')?.textContent).toContain('2 urgente');
-    expect(el.querySelector('.chip.revisar')?.textContent).toContain('3 por revisar');
+    const titulos = Array.from(el.querySelectorAll('.seccion h2')).map((h) => h.textContent!.trim());
+    // Lo urgente aparece primero y las secciones vacías no se muestran.
+    expect(titulos).toEqual(['Urgente 2', 'Por revisar 3']);
     const grupo = el.querySelector('details summary')!;
     expect(grupo.textContent).toContain('3 vehículos estancados');
-    expect(grupo.classList).toContain('revisar');
+    expect(grupo.closest('.seccion')!.classList).toContain('revisar');
     expect(el.querySelectorAll('details .sublista > li').length).toBe(3);
-    // Lo urgente aparece primero.
-    expect(el.querySelector('.lista > li')!.classList).toContain('urgente');
   });
 });

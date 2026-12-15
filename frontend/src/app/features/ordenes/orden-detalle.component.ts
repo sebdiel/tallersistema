@@ -1,13 +1,14 @@
 import { IconoComponent } from '../../layout/icono.component';
 import { SelectorComponent } from '../../shared/selector.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { enlaceWhatsAppListo, irAFragmento } from '../../core/whatsapp';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { DatosService } from '../../core/datos.service';
+import { campoDelError } from '../../core/campo-error';
 import { calcularTotales } from '../../core/costos';
 import {
   ACCION_ESTADO,
@@ -281,6 +282,14 @@ export class OrdenDetalleComponent implements OnInit {
   readonly servicios = signal<Servicio[]>([]);
   readonly metodos = METODOS_PAGO;
   readonly error = signal<string | null>(null);
+  /** Parte de la orden que se marca en rojo según el aviso. */
+  readonly campoError = computed(() => campoDelError(this.error()));
+  private readonly detalle = viewChild<ElementRef<HTMLDetailsElement>>('detalle');
+  /** Los repuestos están en un bloque plegado: se abre para que se vea la marca. */
+  private readonly abrirDetalle = effect(() => {
+    const detalle = this.detalle();
+    if (this.campoError() === 'repuestos' && detalle) detalle.nativeElement.open = true;
+  });
   readonly aviso = signal<string | null>(null);
   readonly procesando = signal(false);
   readonly fotoActual = signal(0);
@@ -384,9 +393,10 @@ export class OrdenDetalleComponent implements OnInit {
       this.comentario = '';
       return;
     }
-    this.ejecutar(() => this.datos.cambiarEstado(o, destino, this.comentario || null)).then(() =>
-      this.confirmando.set(null),
-    );
+    this.ejecutar(() => this.datos.cambiarEstado(o, destino, this.comentario || null)).then(() => {
+      // Si falta el motivo, el campo queda abierto para completarlo.
+      if (this.campoError() !== 'motivo') this.confirmando.set(null);
+    });
   }
 
   guardarDiagnostico() {

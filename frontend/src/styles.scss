@@ -195,9 +195,15 @@ h2 {
   color: var(--peligro);
 }
 
+/* Campo con observación: borde rojo. Los formularios se marcan solos al salir
+   del campo; .marca-error es para lo que no es un campo (secciones, listas). */
 .campo.invalido input,
-.campo.invalido select {
-  border-color: var(--peligro);
+.campo.invalido select,
+.campo.invalido textarea,
+.campo input.ng-invalid.ng-touched,
+.campo textarea.ng-invalid.ng-touched,
+.marca-error {
+  border-color: var(--peligro) !important;
 }
 
 .req::after {

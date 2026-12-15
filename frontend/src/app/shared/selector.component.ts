@@ -78,7 +78,9 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
     .campo-selector.sin-elegir { color: var(--texto-suave); }
     .campo-selector.con-valor { border-color: var(--primario); }
     .campo-selector:disabled { opacity: 0.6; }
-    :host-context(.campo.invalido) .campo-selector { border-color: var(--peligro); }
+    :host-context(.campo.invalido) .campo-selector,
+    :host(.marca-error) .campo-selector,
+    :host(.ng-invalid.ng-touched) .campo-selector { border-color: var(--peligro); }
     button:focus-visible { outline: 2px solid var(--primario-claro); outline-offset: -2px; }
 
     dialog {

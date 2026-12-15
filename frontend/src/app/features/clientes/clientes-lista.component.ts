@@ -57,7 +57,7 @@ import { Cliente } from '../../core/models';
                 <div>
                   <div class="item-titulo">{{ c.nombre }}</div>
                   <div class="item-sub">
-                    📞 {{ c.telefono }}
+                    <app-icono nombre="telefono" /> {{ c.telefono }}
                     @if (c.ciNit) {
                       · CI/NIT {{ c.ciNit }}
                     }

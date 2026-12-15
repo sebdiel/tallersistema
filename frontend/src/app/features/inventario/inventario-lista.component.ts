@@ -1,3 +1,4 @@
+import { IconoComponent } from '../../layout/icono.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,7 +15,7 @@ import { SelectorComponent } from '../../shared/selector.component';
 @Component({
   selector: 'app-inventario-lista',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, SelectorComponent],
+  imports: [IconoComponent, ReactiveFormsModule, RouterLink, DecimalPipe, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -75,7 +76,7 @@ import { SelectorComponent } from '../../shared/selector.component';
                 <div class="item-sub">
                   {{ r.codigo }} · {{ categoriaTexto[r.categoria ?? 'OTROS'] }}
                   @if (r.marca) { · {{ r.marca }} }
-                  @if (r.ubicacion) { · 📍 {{ r.ubicacion }} }
+                  @if (r.ubicacion) { · <app-icono nombre="ubicacion" /> {{ r.ubicacion }} }
                 </div>
                 @if (r.marcaVehiculo || r.modeloVehiculo) {
                   <div class="item-sub">Vehículo: {{ r.marcaVehiculo }} {{ r.modeloVehiculo }}</div>

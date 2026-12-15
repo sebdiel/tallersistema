@@ -21,7 +21,11 @@ const ICONO: Partial<Record<string, string>> = {
 };
 
 type Urgencia = 'urgente' | 'revisar' | 'listo';
-const ORDEN_URGENCIA: Record<Urgencia, number> = { urgente: 0, revisar: 1, listo: 2 };
+const SECCIONES: [Urgencia, string][] = [
+  ['urgente', 'Urgente'],
+  ['revisar', 'Por revisar'],
+  ['listo', 'Avisar al cliente'],
+];
 
 /** Título del grupo cuando hay varios avisos del mismo tipo. */
 const TITULO_GRUPO: Record<string, (n: number) => string> = {
@@ -29,7 +33,7 @@ const TITULO_GRUPO: Record<string, (n: number) => string> = {
   ENTREGA_ATRASADA: (n) => `${n} entregas atrasadas`,
   STOCK_BAJO: (n) => `${n} repuestos con poco o sin stock`,
   COBRO_PENDIENTE: (n) => `${n} cobros pendientes`,
-  ORDEN_TERMINADA: (n) => `${n} vehículos listos para avisar al cliente`,
+  ORDEN_TERMINADA: (n) => `${n} vehículos listos para recoger`,
 };
 
 @Component({
@@ -46,39 +50,40 @@ const TITULO_GRUPO: Record<string, (n: number) => string> = {
         <div class="alerta alerta-error">{{ error() }}</div>
       }
       @if (alertas.alertas().length) {
-        <!-- Resumen por urgencia -->
-        <div class="resumen-urgencia">
-          @if (conteo().urgente) { <span class="chip urgente">{{ conteo().urgente }} urgente(s)</span> }
-          @if (conteo().revisar) { <span class="chip revisar">{{ conteo().revisar }} por revisar</span> }
-          @if (conteo().listo) { <span class="chip listo">{{ conteo().listo }} listo(s) para avisar</span> }
-        </div>
-        <ul class="lista">
-          @for (g of grupos(); track g.clave) {
-            @if (g.items.length === 1) {
-              <ng-container *ngTemplateOutlet="fila; context: { $implicit: g.items[0] }" />
-            } @else {
-              <!-- Avisos del mismo tipo juntos: se despliegan al tocar -->
-              <li class="grupo" [class]="'grupo ' + g.urgencia">
-                <details>
-                  <summary class="item alerta-item" [class]="'item alerta-item ' + g.urgencia">
-                    <span class="ico"><app-icono [nombre]="icono[g.tipo] ?? 'alerta'" /></span>
-                    <span class="msg"><strong>{{ g.titulo }}</strong></span>
-                    <span class="flecha" aria-hidden="true">▾</span>
-                  </summary>
-                  <ul class="lista sublista">
-                    @for (a of g.items; track a.id) {
-                      <ng-container *ngTemplateOutlet="fila; context: { $implicit: a }" />
-                    }
-                  </ul>
-                </details>
-              </li>
-            }
-          }
-        </ul>
+        @for (sec of secciones(); track sec.urgencia) {
+          <section [class]="'seccion ' + sec.urgencia">
+            <h2>{{ sec.titulo }} <span class="cuenta">{{ sec.total }}</span></h2>
+            <ul class="avisos">
+              @for (g of sec.grupos; track g.clave) {
+                @if (g.items.length === 1) {
+                  <ng-container *ngTemplateOutlet="fila; context: { $implicit: g.items[0] }" />
+                } @else {
+                  <!-- Avisos del mismo tipo juntos: se despliegan al tocar -->
+                  <li>
+                    <details>
+                      <summary class="aviso">
+                        <app-icono class="ico" [nombre]="icono[g.tipo] ?? 'alerta'" />
+                        <span class="msg">{{ g.titulo }}</span>
+                        <svg class="flecha" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </summary>
+                      <ul class="avisos sublista">
+                        @for (a of g.items; track a.id) {
+                          <ng-container *ngTemplateOutlet="fila; context: { $implicit: a }" />
+                        }
+                      </ul>
+                    </details>
+                  </li>
+                }
+              }
+            </ul>
+          </section>
+        }
 
         <ng-template #fila let-a>
-        <li class="item alerta-item" [class]="'item alerta-item ' + urgencia(a)">
-          <span class="ico"><app-icono [nombre]="icono[a.tipo] ?? 'alerta'" /></span>
+        <li class="aviso">
+          <app-icono class="ico" [nombre]="icono[a.tipo] ?? 'alerta'" />
           @if (a.tipo === 'SUSCRIPCION') {
             <span class="msg">{{ a.mensaje }}</span>
           } @else {
@@ -90,7 +95,7 @@ const TITULO_GRUPO: Record<string, (n: number) => string> = {
           <div class="acciones-aviso">
             @switch (a.tipo) {
               @case ('ORDEN_TERMINADA') {
-                <button class="btn boton-whatsapp" [disabled]="abriendo() === a.id" (click)="avisarWhatsApp(a)">
+                <button class="btn btn-sec boton-whatsapp" [disabled]="abriendo() === a.id" (click)="avisarWhatsApp(a)">
                   <app-icono nombre="mensaje" /> WhatsApp
                 </button>
                 <button class="btn btn-sec" (click)="alertas.resolver(a)">Ya avisé</button>
@@ -102,13 +107,13 @@ const TITULO_GRUPO: Record<string, (n: number) => string> = {
               }
               @case ('ENTREGA_ATRASADA') {
                 <a class="btn btn-sec" [routerLink]="['/ordenes', a.referenciaId]" fragment="entrega">Cambiar fecha</a>
-                <a class="btn" [routerLink]="['/ordenes', a.referenciaId]">Abrir orden</a>
+                <a class="btn btn-sec" [routerLink]="['/ordenes', a.referenciaId]">Abrir orden</a>
               }
               @case ('ORDEN_ESTANCADA') {
                 <a class="btn btn-sec" [routerLink]="['/ordenes', a.referenciaId]">Abrir orden</a>
               }
               @case ('COBRO_PENDIENTE') {
-                <a class="btn" [routerLink]="['/ordenes', a.referenciaId]" fragment="pagos">Cobrar</a>
+                <a class="btn btn-sec" [routerLink]="['/ordenes', a.referenciaId]" fragment="pagos">Cobrar</a>
               }
               @case ('ENTREGA_MANANA') {
                 <a class="btn btn-sec" routerLink="/">Ver calendario</a>
@@ -125,63 +130,43 @@ const TITULO_GRUPO: Record<string, (n: number) => string> = {
     </div>
   `,
   styles: `
-    .alerta-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .ico {
-      font-size: 1.4rem;
-      display: inline-flex;
-    }
-    /* Colores por urgencia: borde izquierdo + ícono */
-    .alerta-item.urgente { border-left: 4px solid #dc2626; }
-    .alerta-item.urgente .ico { color: #dc2626; }
-    .alerta-item.revisar { border-left: 4px solid #f5b301; }
-    .alerta-item.revisar .ico { color: #d99a00; }
-    .alerta-item.listo { border-left: 4px solid #16a34a; }
-    .alerta-item.listo .ico { color: #16a34a; }
-    .resumen-urgencia { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .chip { padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
-    .chip.urgente { background: #fee2e2; color: #b91c1c; }
-    .chip.revisar { background: #fef3c7; color: #92400e; }
-    .chip.listo { background: #dcfce7; color: #166534; }
-    .grupo { list-style: none; }
-    .grupo summary { cursor: pointer; list-style: none; }
-    .grupo summary::-webkit-details-marker { display: none; }
-    .grupo .flecha { transition: transform 0.15s ease; color: var(--texto-suave); }
-    .grupo details[open] .flecha { transform: rotate(180deg); }
-    .sublista { margin: 6px 0 0 16px; }
-    .msg {
-      flex: 1;
-      color: var(--texto);
-    }
-    .acciones-aviso {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-    .acciones-aviso .btn {
-      min-height: 34px;
-      padding: 0 12px;
-      white-space: nowrap;
-    }
-    .boton-whatsapp {
-      background: #25d366;
-      color: #fff;
-      border-color: #25d366;
-    }
+    /* Una sección por urgencia; el color aparece solo en el punto del título. */
+    .seccion { margin-bottom: 26px; }
+    .seccion h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.95rem; font-weight: 600; }
+    .seccion h2::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f5b301; }
+    .seccion.urgente h2::before { background: #dc2626; }
+    .seccion.listo h2::before { background: #16a34a; }
+    .cuenta { color: var(--texto-suave); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .avisos { list-style: none; margin: 0; padding: 0; }
+    .seccion > .avisos { border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
+    .avisos > li + li { border-top: 1px solid var(--borde); }
+    .aviso { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 16px; box-sizing: border-box; }
+    .ico { flex: none; font-size: 1.2rem; color: var(--texto-suave); }
+    .msg { flex: 1; min-width: 0; color: var(--texto); line-height: 1.4; }
+    a.msg:hover { text-decoration: underline; text-underline-offset: 3px; }
+    summary { cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { background: var(--superficie-2); }
+    summary:focus-visible { outline: 2px solid var(--primario); outline-offset: -2px; }
+    .flecha { flex: none; color: var(--texto-suave); transition: transform 0.15s ease; }
+    details[open] .flecha { transform: rotate(180deg); }
+    /* Los avisos desplegados se alinean con el texto del grupo. */
+    .sublista { padding-left: 34px; border-top: 1px solid var(--borde); }
+    .sublista .ico { display: none; }
+    .acciones-aviso { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .acciones-aviso:empty { display: none; }
+    .acciones-aviso .btn { min-height: 34px; padding: 0 12px; font-size: 0.85rem; white-space: nowrap; }
+    .boton-whatsapp app-icono { color: #16a34a; }
     @media (max-width: 640px) {
-      .alerta-item { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+      .seccion { margin-bottom: 20px; }
+      .seccion h2 { font-size: 0.88rem; }
+      .aviso { flex-wrap: wrap; gap: 8px 12px; min-height: 48px; padding: 10px 12px; }
       .ico { font-size: 1.05rem; }
-      .msg { font-size: 0.82rem; line-height: 1.3; }
-      .acciones-aviso { width: 100%; justify-content: flex-start; padding-left: 26px; gap: 6px; }
-      .acciones-aviso .btn { min-height: 30px; padding: 0 10px; font-size: 0.75rem; border-radius: 10px; }
-      .resumen-urgencia { gap: 6px; margin-bottom: 8px; }
-      .chip { padding: 2px 8px; font-size: 0.72rem; }
-      .grupo summary { padding: 8px 10px; }
-      .sublista { margin-left: 8px; }
+      .msg { flex-basis: 0; font-size: 0.85rem; line-height: 1.35; }
+      .acciones-aviso { width: 100%; justify-content: flex-start; padding-left: 29px; gap: 6px; }
+      .acciones-aviso .btn { min-height: 32px; padding: 0 11px; font-size: 0.78rem; border-radius: 10px; }
+      .sublista { padding-left: 29px; }
+      .sublista .acciones-aviso { padding-left: 0; }
     }
     .vacio {
       color: var(--texto-suave);
@@ -236,13 +221,7 @@ export class AlertasComponent implements OnInit {
     }
   }
 
-  readonly conteo = computed(() => {
-    const c = { urgente: 0, revisar: 0, listo: 0 };
-    for (const a of this.alertas.alertas()) c[this.urgencia(a)]++;
-    return c;
-  });
-
-  /** Avisos ordenados por urgencia; los del mismo tipo y urgencia se agrupan. */
+  /** Los avisos del mismo tipo y urgencia se agrupan. */
   readonly grupos = computed(() => {
     const mapa = new Map<string, { clave: string; tipo: string; urgencia: Urgencia; items: Alerta[]; titulo: string }>();
     for (const a of this.alertas.alertas()) {
@@ -252,10 +231,16 @@ export class AlertasComponent implements OnInit {
       g.items.push(a);
       mapa.set(clave, g);
     }
-    return [...mapa.values()]
-      .map((g) => ({ ...g, titulo: TITULO_GRUPO[g.tipo]?.(g.items.length) ?? '' }))
-      .sort((x, y) => ORDEN_URGENCIA[x.urgencia] - ORDEN_URGENCIA[y.urgencia]);
+    return [...mapa.values()].map((g) => ({ ...g, titulo: TITULO_GRUPO[g.tipo]?.(g.items.length) ?? '' }));
   });
+
+  /** Grupos repartidos en secciones; las vacías no se muestran. */
+  readonly secciones = computed(() =>
+    SECCIONES.map(([urgencia, titulo]) => {
+      const grupos = this.grupos().filter((g) => g.urgencia === urgencia);
+      return { urgencia, titulo, grupos, total: grupos.reduce((n, g) => n + g.items.length, 0) };
+    }).filter((s) => s.total),
+  );
 
   /** A dónde lleva cada aviso al tocarlo. */
   enlace(a: Alerta): unknown[] {
