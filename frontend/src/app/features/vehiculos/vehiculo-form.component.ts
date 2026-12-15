@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosService } from '../../core/datos.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { COMBUSTIBLES, Cliente } from '../../core/models';
+import { SelectorComponent } from '../../shared/selector.component';
 
 const ANIO_MAX = new Date().getFullYear() + 1;
 
@@ -14,7 +15,7 @@ const normalizarPlaca = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
 @Component({
   selector: 'app-vehiculo-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -28,20 +29,8 @@ const normalizarPlaca = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
 
         <div class="campo" [class.invalido]="invalido('clienteId')" style="margin-bottom: 12px">
           <label for="clienteId" class="req">Propietario</label>
-          @if (!clienteId() || id()) {
-            <input
-              class="buscador"
-              placeholder="Filtrar clientes por nombre o teléfono…"
-              (input)="filtrarClientes($any($event.target).value)"
-              style="margin-bottom: 6px"
-            />
-          }
-          <select id="clienteId" formControlName="clienteId">
-            <option value="" disabled>Seleccione un cliente…</option>
-            @for (c of clientes(); track c.id) {
-              <option [value]="c.id">{{ c.nombre }} — {{ c.telefono }}</option>
-            }
-          </select>
+          <app-selector idCampo="clienteId" etiqueta="Propietario" vacio="Seleccione un cliente…" [opciones]="opcionesCliente()"
+            [buscar]="!clienteId() || id() ? 'remoto' : ''" (busqueda)="filtrarClientes($event)" formControlName="clienteId" />
           @if (invalido('clienteId')) {
             <span class="error-campo">Seleccione el propietario</span>
           }
@@ -98,12 +87,7 @@ const normalizarPlaca = (p: string) => p.toUpperCase().replace(/[\s-]/g, '');
 
           <div class="campo">
             <label for="combustible">Combustible</label>
-            <select id="combustible" formControlName="combustible">
-              <option value="">—</option>
-              @for (c of combustibles; track c) {
-                <option [value]="c">{{ c }}</option>
-              }
-            </select>
+            <app-selector idCampo="combustible" etiqueta="Combustible" [opciones]="combustibles" formControlName="combustible" />
           </div>
 
           <div class="campo">
@@ -137,8 +121,10 @@ export class VehiculoFormComponent implements OnInit {
   readonly clienteId = input<string>();
 
   readonly anioMax = ANIO_MAX;
-  readonly combustibles = COMBUSTIBLES;
+  readonly combustibles = [{ valor: '', texto: '—' }, ...COMBUSTIBLES.map((c) => ({ valor: c, texto: c }))];
   readonly clientes = signal<Cliente[]>([]);
+  readonly opcionesCliente = computed(() => this.clientes().map((c) => ({ valor: c.id, texto: c.nombre, detalle: c.telefono })));
+  private consulta = 0;
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -191,11 +177,13 @@ export class VehiculoFormComponent implements OnInit {
   }
 
   filtrarClientes(q: string) {
+    const turno = ++this.consulta;
     this.datos.buscarClientes(q).then((lista) => {
+      if (turno !== this.consulta) return; // llegó tarde: ya hay otra búsqueda
       // Mantener visible al cliente ya seleccionado aunque no coincida con el filtro.
       const actual = this.clientes().find((c) => c.id === this.form.value.clienteId);
       this.clientes.set(actual && !lista.some((c) => c.id === actual.id) ? [actual, ...lista] : lista);
-    });
+    }, (err) => this.error.set(mensajeError(err)));
   }
 
   normalizar() {

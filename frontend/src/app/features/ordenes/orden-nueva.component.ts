@@ -6,6 +6,7 @@ import { ConexionService } from '../../core/conexion.service';
 import { DatosService } from '../../core/datos.service';
 import { Cliente, OrdenTrabajo, Vehiculo } from '../../core/models';
 import { IconoComponent } from '../../layout/icono.component';
+import { SelectorComponent } from '../../shared/selector.component';
 
 type Modo = 'existente' | 'nuevo';
 
@@ -25,7 +26,7 @@ const hoyLocal = () => aIso(new Date());
 @Component({
   selector: 'app-orden-nueva',
   standalone: true,
-  imports: [IconoComponent, ReactiveFormsModule, RouterLink],
+  imports: [IconoComponent, ReactiveFormsModule, RouterLink, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -49,11 +50,8 @@ const hoyLocal = () => aIso(new Date());
         <h2>1. Tipo de atención</h2>
         <div class="campo">
           <label class="req" for="tipo-atencion">¿Qué atención necesita?</label>
-          <select id="tipo-atencion" [formControl]="form.controls.tipoAtencion" required aria-describedby="ayuda-tipo-atencion">
-            <option value="" disabled>Seleccione el tipo de atención…</option>
-            <option value="DIRECTO">Servicio directo</option>
-            <option value="REVISION">Diagnóstico general</option>
-          </select>
+          <app-selector idCampo="tipo-atencion" etiqueta="Tipo de atención" vacio="Seleccione el tipo de atención…"
+            descripcionId="ayuda-tipo-atencion" [opciones]="opcionesAtencion" [formControl]="form.controls.tipoAtencion" />
           <span id="ayuda-tipo-atencion" class="item-sub">Servicio directo: trabajo solicitado, como cambio de aceite. Diagnóstico general: revisar el vehículo e identificar fallas antes de iniciar el trabajo.</span>
           @if (form.controls.tipoAtencion.touched && form.controls.tipoAtencion.invalid) {
             <span class="alerta alerta-error" role="alert">Seleccione el tipo de atención.</span>
@@ -113,7 +111,10 @@ const hoyLocal = () => aIso(new Date());
                   </button>
                 </li>
               } @empty {
-                <li class="vacio">Sin resultados. ¿Es un vehículo nuevo? Use la pestaña "Vehículo nuevo".</li>
+                <li class="sin-vehiculo">
+                  <span>No se encontró el vehículo.</span>
+                  <a class="btn btn-sec enlace-nuevo" routerLink="/vehiculos/nuevo" (mousedown)="$event.preventDefault()">+ Nuevo vehículo</a>
+                </li>
               }
             </ul>
             }
@@ -275,12 +276,8 @@ const hoyLocal = () => aIso(new Date());
                 <div class="item-sub">Propietario seleccionado</div>
                 <strong>{{ nombreClienteElegido() }}</strong>
               } @else {
-              <select [formControl]="clienteId" style="margin-top: 6px">
-                <option value="">Seleccione…</option>
-                @for (c of clientes(); track c.id) {
-                  <option [value]="c.id">{{ c.nombre }} — {{ c.telefono }}</option>
-                }
-              </select>
+              <app-selector idCampo="propietario" etiqueta="Propietario" vacio="Seleccione…" buscar="remoto" style="margin-top: 6px"
+                [opciones]="opcionesCliente()" [formControl]="clienteId" (busqueda)="buscarPropietario($event)" />
               }
             </div>
           }
@@ -311,6 +308,9 @@ const hoyLocal = () => aIso(new Date());
     }
   `,
   styles: `
+    :host { display: block; }
+    .sin-vehiculo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0; color: var(--texto-suave); font-size: 0.85rem; }
+    .enlace-nuevo { flex: none; min-height: 34px !important; height: 34px !important; padding: 0 12px !important; font-size: 0.8rem !important; border-radius: 10px; }
     .buscador-desplegable { position: relative; }
     .buscador-desplegable .buscador { width: 100%; padding-right: 44px; }
     .buscador-desplegable .flecha {
@@ -389,6 +389,12 @@ export class OrdenNuevaComponent implements OnInit {
   readonly listaAbierta = signal(false);
   readonly consulta = signal('');
   readonly clientes = signal<Cliente[]>([]);
+  readonly opcionesCliente = computed(() => this.clientes().map((c) => ({ valor: c.id, texto: c.nombre, detalle: c.telefono })));
+  readonly opcionesAtencion = [
+    { valor: 'DIRECTO', texto: 'Servicio directo' },
+    { valor: 'REVISION', texto: 'Diagnóstico general' },
+  ];
+  private busquedaPropietario = 0;
   readonly guardando = signal(false);
   readonly fotos = signal<string[]>([]);
   readonly procesandoFotos = signal(false);
@@ -526,6 +532,13 @@ export class OrdenNuevaComponent implements OnInit {
   cerrarNuevo() {
     this.modalNuevo.set(false);
     if (!this.nuevoConfirmado) this.modo.set('existente');
+  }
+
+  /** Busca en todos los clientes (también sin conexión), no solo en los primeros de la lista. */
+  async buscarPropietario(q: string) {
+    const turno = ++this.busquedaPropietario;
+    const lista = await this.datos.buscarClientes(q).catch(() => null);
+    if (lista && turno === this.busquedaPropietario) this.clientes.set(lista);
   }
 
   nombreClienteElegido() {

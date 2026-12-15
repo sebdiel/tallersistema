@@ -6,6 +6,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { AdminApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { DetalleTaller, ESTADO_SUSCRIPCION, ROL_LABEL } from '../../core/models';
+import { SelectorComponent } from '../../shared/selector.component';
 
 const PRECIO_MENSUAL = 90;
 
@@ -13,7 +14,7 @@ const PRECIO_MENSUAL = 90;
 @Component({
   selector: 'app-admin-taller-detalle',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe, DecimalPipe],
+  imports: [RouterLink, FormsModule, DatePipe, DecimalPipe, SelectorComponent],
   template: `
     <div class="pagina">
       @if (error()) {
@@ -59,11 +60,8 @@ const PRECIO_MENSUAL = 90;
             <div class="grid-2">
               <div class="campo">
                 <label for="meses">Meses</label>
-                <select id="meses" [(ngModel)]="pago.meses" (ngModelChange)="pago.monto = $event * precio">
-                  @for (m of [1, 3, 6, 12]; track m) {
-                    <option [ngValue]="m">{{ m }} {{ m === 1 ? 'mes' : 'meses' }}</option>
-                  }
-                </select>
+                <app-selector idCampo="meses" etiqueta="Meses" [opciones]="opcionesMeses" [(ngModel)]="pago.meses"
+                  (elegido)="pago.monto = $event * precio" />
               </div>
               <div class="campo">
                 <label for="monto">Monto (Bs)</label>
@@ -71,11 +69,7 @@ const PRECIO_MENSUAL = 90;
               </div>
               <div class="campo">
                 <label for="met">Método</label>
-                <select id="met" [(ngModel)]="pago.metodo">
-                  <option value="EFECTIVO">Efectivo</option>
-                  <option value="QR">QR</option>
-                  <option value="TRANSFERENCIA">Transferencia</option>
-                </select>
+                <app-selector idCampo="met" etiqueta="Método" [opciones]="opcionesMetodo" [(ngModel)]="pago.metodo" />
               </div>
               <div class="campo">
                 <label for="ref">Referencia</label>
@@ -206,7 +200,8 @@ const PRECIO_MENSUAL = 90;
       :host .card .grid-2 { grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
       :host .campo { margin-top: 6px !important; gap: 2px; }
       :host .campo label { font-size: 0.7rem !important; }
-      :host .campo input, :host .campo select { min-height: 34px !important; height: 34px; padding: 0 8px !important; font-size: 0.82rem !important; line-height: normal; }
+      :host app-selector { --alto-selector: 34px; }
+      :host .campo input { min-height: 34px !important; height: 34px; padding: 0 8px !important; font-size: 0.82rem !important; line-height: normal; }
       :host .campo textarea { min-height: 52px !important; font-size: 0.82rem !important; }
       :host .acciones { margin-top: 8px !important; }
       :host .acciones .btn { flex: 1; height: 34px !important; min-height: 34px !important; font-size: 0.8rem !important; }
@@ -225,6 +220,12 @@ export class AdminTallerDetalleComponent implements OnInit {
   readonly info = ESTADO_SUSCRIPCION;
   readonly rol = ROL_LABEL;
   readonly precio = PRECIO_MENSUAL;
+  readonly opcionesMeses = [1, 3, 6, 12].map((m) => ({ valor: m, texto: m === 1 ? '1 mes' : `${m} meses` }));
+  readonly opcionesMetodo = [
+    { valor: 'EFECTIVO', texto: 'Efectivo' },
+    { valor: 'QR', texto: 'QR' },
+    { valor: 'TRANSFERENCIA', texto: 'Transferencia' },
+  ];
 
   readonly d = signal<DetalleTaller | null>(null);
   readonly error = signal<string | null>(null);

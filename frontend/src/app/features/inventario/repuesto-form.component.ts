@@ -4,12 +4,13 @@ import { Router, RouterLink } from '@angular/router';
 import { RepuestosApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { CATEGORIAS, UNIDADES } from '../../core/models';
+import { SelectorComponent } from '../../shared/selector.component';
 
 /** HU-12: registrar / editar repuesto (solo administrador, requiere conexión). */
 @Component({
   selector: 'app-repuesto-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -35,19 +36,11 @@ import { CATEGORIAS, UNIDADES } from '../../core/models';
           </div>
           <div class="campo">
             <label for="categoria">Categoría</label>
-            <select id="categoria" formControlName="categoria">
-              @for (c of categorias; track c.valor) {
-                <option [value]="c.valor">{{ c.texto }}</option>
-              }
-            </select>
+            <app-selector idCampo="categoria" etiqueta="Categoría" [opciones]="categorias" formControlName="categoria" />
           </div>
           <div class="campo">
             <label for="unidad">Unidad</label>
-            <select id="unidad" formControlName="unidad">
-              @for (u of unidades; track u) {
-                <option [value]="u">{{ u }}</option>
-              }
-            </select>
+            <app-selector idCampo="unidad" etiqueta="Unidad" [opciones]="unidades" formControlName="unidad" />
           </div>
           @if (!id()) {
             <div class="campo">
@@ -94,7 +87,7 @@ import { CATEGORIAS, UNIDADES } from '../../core/models';
       .grid-2 { display: grid; grid-template-columns: 1fr 1fr !important; gap: 6px 8px !important; }
       .grid-2 > .campo:nth-child(2) { grid-column: 1 / -1; }
       .campo label { font-size: 0.72rem !important; margin-bottom: 2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-      .campo input, .campo select { height: 34px !important; min-height: 34px !important; padding: 0 8px !important; font-size: 0.85rem !important; }
+      .campo input { height: 34px !important; min-height: 34px !important; padding: 0 8px !important; font-size: 0.85rem !important; }
       .card { padding: 10px 12px !important; }
       .acciones .btn { height: 36px !important; min-height: 36px !important; font-size: 0.85rem !important; }
     }
@@ -105,7 +98,7 @@ export class RepuestoFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly id = input<string>();
-  readonly unidades = UNIDADES;
+  readonly unidades = UNIDADES.map((u) => ({ valor: u, texto: u }));
   readonly categorias = CATEGORIAS;
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);

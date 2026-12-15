@@ -4,12 +4,13 @@ import { UsuariosApi } from '../../core/api.service';
 import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { ROL_LABEL, Rol, Usuario } from '../../core/models';
+import { SelectorComponent } from '../../shared/selector.component';
 
 /** HU-02: el administrador gestiona al personal del taller. */
 @Component({
   selector: 'app-usuarios',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -37,10 +38,7 @@ import { ROL_LABEL, Rol, Usuario } from '../../core/models';
             </div>
             <div class="campo">
               <label for="rol" class="req">Rol</label>
-              <select id="rol" formControlName="rol">
-                <option value="MECANICO">Mecánico</option>
-                <option value="ADMIN">Administrador</option>
-              </select>
+              <app-selector idCampo="rol" etiqueta="Rol" [opciones]="opcionesRol" formControlName="rol" />
             </div>
             <div class="campo">
               <label for="password" [class.req]="!seleccionado()">
@@ -102,6 +100,10 @@ import { ROL_LABEL, Rol, Usuario } from '../../core/models';
   `,
 })
 export class UsuariosComponent implements OnInit {
+  readonly opcionesRol = [
+    { valor: 'MECANICO', texto: 'Mecánico' },
+    { valor: 'ADMIN', texto: 'Administrador' },
+  ];
   private readonly api = inject(UsuariosApi);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);

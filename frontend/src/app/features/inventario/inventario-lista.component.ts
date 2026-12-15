@@ -44,17 +44,17 @@ import { SelectorComponent } from '../../shared/selector.component';
       <div class="grid-2 filtros-inv" style="margin-top: 12px">
         <div class="campo">
           <label for="filtro-marca">Marca del vehículo</label>
-          <app-selector idCampo="filtro-marca" etiqueta="Marca del vehículo" [opciones]="opcionesMarca()"
+          <app-selector [resaltar]="true" idCampo="filtro-marca" etiqueta="Marca del vehículo" [opciones]="opcionesMarca()"
             [valor]="marcaElegida()" (elegido)="elegirMarca($event)" />
         </div>
         <div class="campo">
           <label for="filtro-modelo">Modelo del vehículo</label>
-          <app-selector idCampo="filtro-modelo" etiqueta="Modelo del vehículo" [opciones]="opcionesModelo()"
+          <app-selector [resaltar]="true" idCampo="filtro-modelo" etiqueta="Modelo del vehículo" [opciones]="opcionesModelo()"
             [valor]="modeloElegido()" (elegido)="modeloElegido.set($event)" />
         </div>
         <div class="campo">
           <label for="filtro-categoria">Categoría</label>
-          <app-selector idCampo="filtro-categoria" etiqueta="Categoría" [opciones]="opcionesCategoria"
+          <app-selector [resaltar]="true" idCampo="filtro-categoria" etiqueta="Categoría" [opciones]="opcionesCategoria"
             [valor]="categoriaElegida()" (elegido)="categoriaElegida.set($event)" />
         </div>
       </div>

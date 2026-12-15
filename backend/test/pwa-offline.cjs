@@ -13,6 +13,12 @@ const { NestFactory } = require('@nestjs/core');
 const { ValidationPipe } = require('@nestjs/common');
 const manual = process.argv.includes('--manual');
 
+/** Elige una opción en la lista propia de la aplicación (app-selector). */
+async function elegir(page, campo, valor) {
+  await page.locator(campo).click();
+  await page.locator(`dialog[open] [data-valor="${valor}"]`).click();
+}
+
 async function main() {
   assert.equal(process.env.E2E_ISOLATED, 'true');
   assert.equal(process.env.DB_NAME, 'motoraapp_e2e');
@@ -173,7 +179,7 @@ async function main() {
     await page.locator('input.buscador').click(); // la lista aparece al tocar el buscador
     await page.getByRole('button').filter({ hasText: /Toyota\s+Offline/ }).click();
     await page.locator('#problema').fill('Ruido al frenar sin conexión');
-    await page.locator('#tipo-atencion').selectOption('REVISION');
+    await elegir(page, '#tipo-atencion', 'REVISION');
     // Imagen real generada en el navegador: comprueba compresión, cola y persistencia offline.
     const imagen = await page.screenshot({ type: 'jpeg', quality: 60 });
     await page.locator('input[type="file"][multiple]').setInputFiles({ name: 'recepcion.jpg', mimeType: 'image/jpeg', buffer: imagen });
@@ -182,7 +188,7 @@ async function main() {
     await page.waitForURL(/\/ordenes\/[a-f0-9-]+$/);
     const ordenUrl = page.url();
     const ordenId = ordenUrl.split('/').pop();
-    await page.locator('select.buscador').selectOption(login.usuario.id);
+    await elegir(page, '#mecanico', login.usuario.id);
     await page.getByRole('button', { name: 'Iniciar diagnóstico', exact: true }).click();
     await esperar(async () => (await leer(page, 'ordenes')).find(o => o.id === ordenId)?.estado === 'EN_DIAGNOSTICO'
       && await page.getByRole('button', { name: 'Iniciar trabajo', exact: true }).isEnabled(), 'cambio a revisión completado');
@@ -190,7 +196,7 @@ async function main() {
     await page.getByRole('button', { name: 'Guardar diagnóstico', exact: true }).click();
     await page.locator('.detalle-presupuesto > summary').click();
     await page.getByRole('button', { name: 'Del inventario', exact: true }).click();
-    await page.locator('#rep').selectOption(pieza.id);
+    await elegir(page, '#rep', pieza.id);
     await page.getByRole('dialog').getByRole('button', { name: 'Agregar', exact: true }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     const mano = page.locator('section.card').filter({ has: page.getByRole('heading', { name: 'Trabajos y servicios', exact: true }) });

@@ -37,6 +37,20 @@ describe('Pantalla de recepción', () => {
     expect(datos.crearOrden).not.toHaveBeenCalled();
   });
 
+  it('si no encuentra el vehículo ofrece registrarlo', async () => {
+    html().querySelector<HTMLButtonElement>('.flecha')!.click(); await render();
+    expect(html().querySelector('.enlace-nuevo')?.getAttribute('href')).toBe('/vehiculos/nuevo');
+  });
+
+  it('elige el propietario en la lista propia de la aplicación', async () => {
+    datos.buscarClientes.and.resolveTo([{ id: 'c1', nombre: 'Ana', telefono: '70000000', ciNit: null, email: null, direccion: null, activo: true }]);
+    await fixture.componentInstance.cambiarANuevo(); await render();
+    html().querySelector<HTMLButtonElement>('#propietario')!.click(); await render();
+    html().querySelector<HTMLButtonElement>('[data-valor="c1"]')!.click(); await render();
+    expect(fixture.componentInstance.clienteId.value).toBe('c1');
+    expect(html().textContent).toContain('Propietario seleccionado');
+  });
+
   it('valida teléfono del cliente y conserva los datos al corregirlo', async () => {
     await fixture.componentInstance.cambiarANuevo(); await render();
     await escribir('#placa', '1234ABC'); await escribir('#marca', 'Toyota'); await escribir('#modelo', 'Corolla');

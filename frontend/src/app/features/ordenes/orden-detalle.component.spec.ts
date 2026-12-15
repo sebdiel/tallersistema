@@ -91,7 +91,7 @@ describe('Pantalla del detalle de la orden', () => {
     fixture.componentInstance.orden.set(orden('RECIBIDO')); await render();
     expect(html().textContent).not.toContain('Adelanto del cliente');
     expect(html().querySelector('#pm')).toBeNull();
-    expect(html().querySelector('select.buscador')).not.toBeNull();
+    expect(html().querySelector('#mecanico')).not.toBeNull();
     expect(boton('Del inventario')).toBeUndefined();
     expect(html().querySelector('[role="dialog"]')).toBeNull();
   });

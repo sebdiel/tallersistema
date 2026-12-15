@@ -1,4 +1,5 @@
 import { IconoComponent } from '../../layout/icono.component';
+import { SelectorComponent } from '../../shared/selector.component';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +36,7 @@ import {
 @Component({
   selector: 'app-orden-detalle',
   standalone: true,
-  imports: [IconoComponent, RouterLink, FormsModule, DatePipe, DecimalPipe],
+  imports: [IconoComponent, RouterLink, FormsModule, DatePipe, DecimalPipe, SelectorComponent],
   templateUrl: './orden-detalle.component.html',
   styles: `
     .detalle-presupuesto { border: 1px solid var(--borde); border-radius: 14px; margin-bottom: 20px; background: var(--superficie); }
@@ -263,6 +264,20 @@ export class OrdenDetalleComponent implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   readonly personal = signal<Persona[]>([]);
   readonly repuestos = signal<Repuesto[]>([]);
+  readonly opcionesMecanico = computed(() => [
+    { valor: '', texto: 'Sin asignar' },
+    ...this.personal().map((p) => ({ valor: p.id, texto: p.nombre })),
+  ]);
+  readonly opcionesRepuesto = computed(() =>
+    this.repuestos().map((r) => ({
+      valor: r.id,
+      texto: `${r.nombre} (${r.codigo})`,
+      detalle: [[r.marcaVehiculo, r.modeloVehiculo].filter(Boolean).join(' '), r.stock > 0 ? `Stock: ${r.stock}` : 'Sin stock']
+        .filter(Boolean)
+        .join(' · '),
+      deshabilitada: r.stock <= 0,
+    })),
+  );
   readonly servicios = signal<Servicio[]>([]);
   readonly metodos = METODOS_PAGO;
   readonly error = signal<string | null>(null);

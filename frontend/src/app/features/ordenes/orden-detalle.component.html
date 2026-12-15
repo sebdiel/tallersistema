@@ -155,12 +155,8 @@
       <section class="card">
         <h2>Mecánico</h2>
         @if (editable()) {
-          <select class="buscador" [ngModel]="o.mecanicoId ?? ''" (ngModelChange)="asignar($event)" [disabled]="procesando()">
-            <option value="">Sin asignar</option>
-            @for (p of personal(); track p.id) {
-              <option [value]="p.id">{{ p.nombre }}</option>
-            }
-          </select>
+          <app-selector idCampo="mecanico" etiqueta="Mecánico" [opciones]="opcionesMecanico()" [valor]="o.mecanicoId ?? ''"
+            [vacio]="o.mecanico?.nombre ?? 'Sin asignar'" [deshabilitado]="procesando()" (elegido)="asignar($event)" />
         } @else {
           <p style="margin: 0">{{ o.mecanico?.nombre ?? 'Sin asignar' }}</p>
         }
@@ -604,11 +600,7 @@
             </div>
             <div class="campo">
               <label for="pmet">Método</label>
-              <select id="pmet" [(ngModel)]="pago.metodo">
-                @for (m of metodos; track m.valor) {
-                  <option [value]="m.valor">{{ m.texto }}</option>
-                }
-              </select>
+              <app-selector idCampo="pmet" etiqueta="Método" [opciones]="metodos" [(ngModel)]="pago.metodo" />
             </div>
             @if (pago.metodo !== 'EFECTIVO') {
               <div class="campo">
@@ -671,14 +663,7 @@
           <div class="agregar">
             <div class="campo">
               <label for="rep">Repuesto</label>
-              <select id="rep" [(ngModel)]="repuestoId">
-                <option value="">Seleccione…</option>
-                @for (r of repuestos(); track r.id) {
-                  <option [value]="r.id" [disabled]="r.stock <= 0">
-                    {{ r.nombre }} ({{ r.codigo }}) @if (r.marcaVehiculo || r.modeloVehiculo) { · {{ r.marcaVehiculo }} {{ r.modeloVehiculo }} } — stock {{ r.stock }}
-                  </option>
-                }
-              </select>
+              <app-selector idCampo="rep" etiqueta="Repuesto" vacio="Seleccione…" buscar="local" [opciones]="opcionesRepuesto()" [(ngModel)]="repuestoId" />
             </div>
             <div class="campo">
               <label for="cant">Cantidad</label>
