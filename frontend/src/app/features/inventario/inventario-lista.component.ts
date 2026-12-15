@@ -8,12 +8,13 @@ import { mensajeError } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { DatosService } from '../../core/datos.service';
 import { CATEGORIAS, CATEGORIA_TEXTO, Repuesto } from '../../core/models';
+import { SelectorComponent } from '../../shared/selector.component';
 
 /** HU-12 / HU-14: inventario de repuestos con alerta de stock bajo. */
 @Component({
   selector: 'app-inventario-lista',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, SelectorComponent],
   template: `
     <div class="pagina">
       <div class="encabezado">
@@ -43,24 +44,18 @@ import { CATEGORIAS, CATEGORIA_TEXTO, Repuesto } from '../../core/models';
       <div class="grid-2 filtros-inv" style="margin-top: 12px">
         <div class="campo">
           <label for="filtro-marca">Marca del vehículo</label>
-          <select id="filtro-marca" [value]="marcaElegida()" (change)="elegirMarca($any($event.target).value)">
-            <option value="">Todas las marcas</option>
-            @for (marca of marcas(); track marca) { <option [value]="marca">{{ marca }}</option> }
-          </select>
+          <app-selector idCampo="filtro-marca" etiqueta="Marca del vehículo" [opciones]="opcionesMarca()"
+            [valor]="marcaElegida()" (elegido)="elegirMarca($event)" />
         </div>
         <div class="campo">
           <label for="filtro-modelo">Modelo del vehículo</label>
-          <select id="filtro-modelo" [value]="modeloElegido()" (change)="modeloElegido.set($any($event.target).value)">
-            <option value="">Todos los modelos</option>
-            @for (modelo of modelos(); track modelo) { <option [value]="modelo">{{ modelo }}</option> }
-          </select>
+          <app-selector idCampo="filtro-modelo" etiqueta="Modelo del vehículo" [opciones]="opcionesModelo()"
+            [valor]="modeloElegido()" (elegido)="modeloElegido.set($event)" />
         </div>
         <div class="campo">
           <label for="filtro-categoria">Categoría</label>
-          <select id="filtro-categoria" [value]="categoriaElegida()" (change)="categoriaElegida.set($any($event.target).value)">
-            <option value="">Todas las categorías</option>
-            @for (c of categorias; track c.valor) { <option [value]="c.valor">{{ c.texto }}</option> }
-          </select>
+          <app-selector idCampo="filtro-categoria" etiqueta="Categoría" [opciones]="opcionesCategoria"
+            [valor]="categoriaElegida()" (elegido)="categoriaElegida.set($event)" />
         </div>
       </div>
       <label class="solo-bajo" style="display: flex; gap: 8px; align-items: center; margin: 12px 0">
@@ -122,7 +117,6 @@ import { CATEGORIAS, CATEGORIA_TEXTO, Repuesto } from '../../core/models';
       /* Filtros en dos columnas y sin etiquetas: la opción ya dice qué es. */
       .filtros-inv { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px !important; }
       .filtros-inv label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-      .filtros-inv select { min-height: 36px; padding: 4px 8px; font-size: 0.85rem; }
       .solo-bajo { margin: 8px 0 !important; font-size: 0.85rem; }
       /* Lista de repuestos compacta. */
       :host .lista { gap: 6px !important; }
@@ -143,7 +137,7 @@ export class InventarioListaComponent implements OnInit {
   readonly soloBajo = new FormControl(false, { nonNullable: true });
   readonly repuestos = signal<Repuesto[]>([]);
   private readonly catalogo = signal<Repuesto[]>([]);
-  readonly categorias = CATEGORIAS;
+  readonly opcionesCategoria = [{ valor: '', texto: 'Todas las categorías' }, ...CATEGORIAS];
   readonly categoriaTexto = CATEGORIA_TEXTO;
   /** ?categoria=FRENOS (enlace desde Indicadores) preselecciona el filtro. */
   readonly categoria = input<string>();
@@ -166,6 +160,10 @@ export class InventarioListaComponent implements OnInit {
   readonly modelos = computed(() => this.opciones(this.catalogo()
     .filter(r => !this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida()))
     .map(r => r.modeloVehiculo)));
+  readonly opcionesMarca = computed(() => [
+    { valor: '', texto: 'Todas las marcas' }, ...this.marcas().map((m) => ({ valor: m, texto: m }))]);
+  readonly opcionesModelo = computed(() => [
+    { valor: '', texto: 'Todos los modelos' }, ...this.modelos().map((m) => ({ valor: m, texto: m }))]);
   readonly visibles = computed(() => this.repuestos().filter(r =>
     (!this.categoriaElegida() || (r.categoria ?? 'OTROS') === this.categoriaElegida()) &&
     (!this.marcaElegida() || this.igual(r.marcaVehiculo, this.marcaElegida())) &&

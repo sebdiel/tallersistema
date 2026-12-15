@@ -83,12 +83,12 @@ describe('Instalación PWA para el administrador', () => {
 
     const adminFix = TestBed.createComponent(InicioComponent);
     adminFix.detectChanges();
-    expect((adminFix.nativeElement as HTMLElement).textContent).toContain('Descargar app');
+    expect((adminFix.nativeElement as HTMLElement).textContent).toContain('Instalar');
 
     rol = 'MECANICO';
     const mecFix = TestBed.createComponent(InicioComponent);
     mecFix.detectChanges();
-    expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Descargar app');
+    expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Instalar');
   });
 
   it('muestra la descarga de la PWA en Configuración solo al ADMIN', async () => {
@@ -122,11 +122,11 @@ describe('Instalación PWA para el administrador', () => {
 
     const adminFix = TestBed.createComponent(ConfiguracionComponent);
     adminFix.detectChanges();
-    expect((adminFix.nativeElement as HTMLElement).textContent).toContain('Descargar app');
+    expect((adminFix.nativeElement as HTMLElement).textContent).toContain('Instalar');
 
     rol = 'MECANICO';
     const mecFix = TestBed.createComponent(ConfiguracionComponent);
     mecFix.detectChanges();
-    expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Descargar app');
+    expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Instalar');
   });
 });

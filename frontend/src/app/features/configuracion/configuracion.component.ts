@@ -26,21 +26,26 @@ import { IconoComponent } from '../../layout/icono.component';
         }
       </div>
 
-      <section class="card">
+      <section class="card ajustes">
         <h2>Apariencia y sesión</h2>
         <div class="fila-opcion">
-          <div>
+          <span class="ajuste-icono"><app-icono [nombre]="temas.tema() === 'claro' ? 'sol' : 'luna'" /></span>
+          <div class="ajuste-texto">
             <strong>Tema</strong>
-            <p class="item-sub">Actual: {{ temas.tema() === 'claro' ? 'Claro' : 'Oscuro (industrial)' }}</p>
+            <p class="item-sub">Colores de la aplicación</p>
           </div>
-          <button class="btn btn-sec" (click)="temas.cambiar()">
-            {{ temas.tema() === 'claro' ? '◐ Cambiar a oscuro' : '◑ Cambiar a claro' }}
-          </button>
+          <div class="selector-tema" role="group" aria-label="Tema">
+            <button type="button" [class.activo]="temas.tema() === 'claro'" [attr.aria-pressed]="temas.tema() === 'claro'"
+              (click)="temas.tema() !== 'claro' && temas.cambiar()">Claro</button>
+            <button type="button" [class.activo]="temas.tema() !== 'claro'" [attr.aria-pressed]="temas.tema() !== 'claro'"
+              (click)="temas.tema() === 'claro' && temas.cambiar()">Oscuro</button>
+          </div>
         </div>
         @if (esAdmin) {
           <div class="fila-opcion">
-            <div>
-              <strong>Aplicación (PWA)</strong>
+            <img class="ajuste-logo" src="icons/icon-144x144.png" alt="" width="38" height="38" />
+            <div class="ajuste-texto">
+              <strong>MotoraApp</strong>
               <p class="item-sub">
                 @if (pwa.instalada()) {
                   MotoraApp ya está instalada en este dispositivo.
@@ -55,8 +60,7 @@ import { IconoComponent } from '../../layout/icono.component';
               <span class="etiqueta etiqueta-ok">Instalada</span>
             } @else {
               <button type="button" class="btn btn-sec" [disabled]="pwa.instalando()" (click)="instalarApp()">
-                <app-icono nombre="descargar" />
-                {{ pwa.instalando() ? 'Instalando…' : 'Descargar app' }}
+                {{ pwa.instalando() ? 'Instalando…' : 'Instalar' }}
               </button>
             }
           </div>
@@ -67,11 +71,12 @@ import { IconoComponent } from '../../layout/icono.component';
           }
         }
         <div class="fila-opcion">
-          <div>
+          <span class="ajuste-icono"><app-icono nombre="salir" /></span>
+          <div class="ajuste-texto">
             <strong>Cerrar sesión</strong>
             <p class="item-sub">{{ auth.usuario()?.nombre }} · {{ auth.usuario()?.email }}</p>
           </div>
-          <button class="btn btn-peligro" (click)="salir()">Salir</button>
+          <button type="button" class="btn btn-sec btn-salir" (click)="salir()">Salir</button>
         </div>
       </section>
 
@@ -226,6 +231,33 @@ import { IconoComponent } from '../../layout/icono.component';
     }
     .fila-opcion p {
       margin: 2px 0 0;
+    }
+    .ajustes .fila-opcion { gap: 14px; padding: 12px 0; }
+    .ajuste-icono {
+      flex: 0 0 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto-medio); font-size: 1.1rem;
+    }
+    .ajuste-logo { flex: 0 0 38px; width: 38px; height: 38px; box-sizing: border-box; object-fit: contain; border: 1px solid var(--borde); border-radius: 10px; }
+    .ajuste-texto { flex: 1; min-width: 0; }
+    .ajuste-texto strong { font-weight: 600; }
+    .ajuste-texto p { overflow-wrap: anywhere; }
+    .ajustes .btn { min-height: 38px; height: 38px; padding: 0 16px; font-size: 0.85rem; border-radius: 10px; flex-shrink: 0; }
+    .ajustes .btn-salir { color: var(--peligro); }
+    .ajustes .btn-salir:hover { border-color: var(--peligro); color: var(--peligro); }
+    .selector-tema {
+      display: inline-flex; flex-shrink: 0; gap: 2px; padding: 3px;
+      border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo);
+    }
+    .selector-tema button {
+      min-height: 30px; padding: 0 12px; border: none; border-radius: 7px; background: transparent;
+      color: var(--texto-suave); font: inherit; font-size: 0.82rem; cursor: pointer;
+    }
+    .selector-tema button.activo { background: var(--primario); color: #141414; font-weight: 600; }
+    @media (max-width: 640px) {
+      .ajustes .fila-opcion { gap: 10px !important; }
+      .ajuste-icono { flex-basis: 32px; height: 32px; font-size: 0.95rem; }
+      .ajuste-logo { flex-basis: 32px; width: 32px; height: 32px; }
+      .selector-tema button { min-height: 26px; padding: 0 9px; font-size: 0.72rem; }
     }
     .btn-peligro {
       background: var(--peligro);

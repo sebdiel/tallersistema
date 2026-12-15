@@ -8,8 +8,10 @@
 
     <div class="derecha">
       @if (u.rol !== 'SUPERADMIN') {
-        <a class="estado" routerLink="/sincronizacion" [class.offline]="!conexion.enLinea()" title="Sincronización">
-          {{ conexion.enLinea() ? (sync.sincronizando() ? '⟳ Sincronizando' : 'En línea') : 'Sin conexión' }}
+        <a class="estado" routerLink="/sincronizacion" [class.offline]="!conexion.enLinea()"
+          [class.sincronizando]="sync.sincronizando()" title="Sincronización">
+          <span class="punto" aria-hidden="true"></span>
+          {{ conexion.enLinea() ? (sync.sincronizando() ? 'Sincronizando' : 'En línea') : 'Sin conexión' }}
           @if (sync.pendientes()) {
             · {{ sync.pendientes() }} pendiente(s)
           }
@@ -18,7 +20,7 @@
           }
         </a>
       }
-      <span class="rol-chip" [title]="u.nombre">{{ rolLabel[u.rol] }}</span>
+      <span class="rol-chip" [title]="u.nombre"><span class="rol-icono"><app-icono nombre="clientes" /></span>{{ rolLabel[u.rol] }}</span>
     </div>
   </header>
 

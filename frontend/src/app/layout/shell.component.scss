@@ -797,3 +797,63 @@
     z-index: 13;
   }
 }
+
+/* ---------- Estado de conexión y rol (escritorio) ---------- */
+@media (min-width: 900px) {
+  .barra .derecha {
+    gap: 10px;
+  }
+
+  .barra .estado,
+  .barra .rol-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    background: var(--superficie-2);
+    color: var(--texto-medio);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .barra .estado:hover {
+    border-color: var(--borde-fuerte);
+    color: var(--texto);
+  }
+
+  .barra .rol-chip {
+    padding-left: 5px;
+    color: var(--texto);
+  }
+
+  .punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22a55a;
+  }
+
+  .sincronizando .punto {
+    background: #f5b301;
+  }
+
+  .offline .punto {
+    background: #e53935;
+  }
+
+  .rol-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f5b301;
+    color: #1a1a1a;
+    font-size: 0.85rem;
+  }
+}

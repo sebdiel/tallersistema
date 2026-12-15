@@ -62,7 +62,8 @@ const aIso = (d: Date) =>
             <h2>Entregas próximas</h2>
             @if (atrasadas().length) {
               <button type="button" class="chip-atraso" [class.activo]="dia() === 'atrasadas'" (click)="dia.set('atrasadas')">
-                <app-icono nombre="alerta" /> {{ atrasadas().length }} atrasada(s)
+                <span class="num-atraso">{{ atrasadas().length }}</span>
+                {{ atrasadas().length === 1 ? 'Atrasada' : 'Atrasadas' }}
               </button>
             }
           </div>
@@ -125,7 +126,7 @@ const aIso = (d: Date) =>
             @if (!pwa.instalada()) {
               <button type="button" class="card acceso acceso-btn" [disabled]="pwa.instalando()" (click)="instalarApp()">
                 <app-icono class="icono" nombre="descargar" />
-                <strong>{{ pwa.instalando() ? 'Instalando…' : 'Descargar app' }}</strong>
+                <strong>{{ pwa.instalando() ? 'Instalando…' : 'Instalar' }}</strong>
                 <small>{{ pwa.puedeInstalarDirecto() ? 'Instalar en este dispositivo' : 'Instalar PWA en el dispositivo' }}</small>
               </button>
             }
@@ -277,7 +278,8 @@ const aIso = (d: Date) =>
       .agenda { padding: 10px 12px !important; }
       .agenda-cab { margin-bottom: 6px !important; gap: 6px; }
       .agenda-cab h2 { font-size: 0.9rem !important; }
-      .chip-atraso { font-size: 0.68rem !important; padding: 2px 8px !important; }
+      .chip-atraso { font-size: 0.7rem !important; padding: 3px 10px 3px 4px !important; gap: 6px; }
+      .num-atraso { min-width: 18px; height: 18px; font-size: 0.64rem; }
       .dias { gap: 5px !important; padding-bottom: 4px !important; }
       .dia { min-width: 52px !important; width: 52px; flex: 0 0 52px !important; padding: 4px 2px !important; border-radius: 10px !important; }
       .dsem, .dmes { font-size: 0.58rem !important; }
@@ -330,9 +332,12 @@ const aIso = (d: Date) =>
     .agenda { margin-bottom: 16px; }
     .agenda-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .agenda-cab h2 { margin: 0; }
-    .chip-atraso { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
-      border: 1px solid #ef4444; background: #ef444418; color: #ef4444; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-    .chip-atraso.activo { background: #ef4444; color: #fff; }
+    .chip-atraso { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 5px; border-radius: 999px;
+      border: 1px solid var(--borde-fuerte); background: var(--fondo); color: var(--texto-medio); font: inherit; font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+    .num-atraso { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+      border-radius: 999px; background: #c62828; color: #fff; font-size: 0.74rem; font-weight: 700; line-height: 1; }
+    .chip-atraso:hover, .chip-atraso.activo { border-color: var(--peligro); color: var(--peligro); }
     .dias { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 6px; scrollbar-width: thin; }
     .dia { flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px;
       border-radius: 10px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
