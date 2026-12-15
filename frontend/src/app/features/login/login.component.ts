@@ -10,8 +10,7 @@ import { AuthService } from '../../core/auth.service';
   standalone: true,
   imports: [ReactiveFormsModule],
   template: `
-    <!-- El login es siempre oscuro, sea cual sea el tema elegido. -->
-    <div class="fondo" data-tema="industrial">
+    <div class="fondo">
       <div class="mensaje">
         <h2>Todo su taller <span>en un solo lugar</span></h2>
         <p>Órdenes de trabajo, clientes e inventario, incluso sin conexión.</p>
@@ -55,56 +54,33 @@ import { AuthService } from '../../core/auth.service';
     </div>
   `,
   styles: `
+    /* Tema claro: fondo blanco. */
     .fondo {
-      --primario: #d4a537;
-      --primario-claro: #e3b84d;
-      --texto: #ececec;
-      --texto-suave: #c4c4c4;
-      --borde: #4a4a4a;
-      --peligro: #ff8a80;
-      color-scheme: dark;
-      color: var(--texto);
+      --login-fondo: #fff;
+      --login-titulo: #0f2a43; /* azul del logo */
+      --login-dorado: #e09a00; /* dorado del logo */
+      --login-campo: #fff;
+      --login-borde: #c9c9c4;
+      --texto-suave: #5c5c5c;
       min-height: 100vh;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 24px;
       padding: 20px 16px;
-      background: #0d0d0d;
+      background: var(--login-fondo);
     }
-    .mensaje {
-      text-align: center;
-    }
-    .mensaje h2 {
-      margin: 0;
-      color: #fff;
-      font-size: clamp(1.45rem, 1rem + 1.9vw, 2.4rem);
-      font-weight: 300;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-      text-wrap: balance;
-    }
-    .mensaje h2 span {
-      color: var(--primario-claro);
-    }
-    /* Línea fina dorada que se desvanece en los extremos. */
-    .mensaje h2::after {
-      content: '';
-      display: block;
-      width: 120px;
-      height: 1px;
-      margin: 14px auto 12px;
-      background: linear-gradient(90deg, transparent, var(--primario), transparent);
-    }
-    .mensaje p {
-      margin: 0;
-      color: #b0b0b0;
-      font-size: clamp(0.85rem, 0.8rem + 0.2vw, 0.98rem);
-      line-height: 1.5;
-      letter-spacing: 0.01em;
-      text-wrap: balance;
+    /* Tema oscuro: fondo negro. */
+    :host-context([data-tema='industrial']) .fondo {
+      --login-fondo: #0d0d0d;
+      --login-titulo: #fff;
+      --login-dorado: #e09a00;
+      --login-campo: #191919;
+      --login-borde: #555;
+      --texto-suave: #c4c4c4;
+      --primario: #d4a537;
+      --primario-claro: #e3b84d;
     }
     .caja {
       width: 100%;
@@ -114,30 +90,58 @@ import { AuthService } from '../../core/auth.service';
       gap: 14px;
       padding: 0 8px;
     }
+    .marca-logo {
+      margin: 0 0 8px;
+    }
     .marca-logo img {
+      max-width: 270px;
       margin: 0 auto;
     }
     .caja .campo input {
-      background: #191919;
-      border-color: #555;
+      background: var(--login-campo);
+      border-color: var(--login-borde);
     }
     /* Chrome pinta de celeste los datos guardados: se tapa con el color del campo. */
     .caja input:-webkit-autofill,
     .caja input:-webkit-autofill:focus {
       -webkit-text-fill-color: var(--texto);
       caret-color: var(--texto);
-      box-shadow: 0 0 0 100px #191919 inset;
+      box-shadow: 0 0 0 100px var(--login-campo) inset;
     }
-    .cabecera {
+    .mensaje {
+      margin-bottom: 16px;
       text-align: center;
     }
-    .logo {
-      font-size: 2.5rem;
+    .mensaje h2 {
+      margin: 0;
+      color: var(--login-titulo);
+      font-family: 'Exo 2', 'Space Grotesk', sans-serif; /* la misma letra del logo */
+      font-style: italic;
+      font-size: min(6.3vw, 1rem + 1.9vw, 2.4rem); /* siempre en una línea */
+      white-space: nowrap;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      word-spacing: 0.04em;
+      line-height: 1.15;
     }
-    .cabecera p {
-      margin: 4px 0 0;
+    .mensaje h2 span {
+      color: var(--login-dorado);
+    }
+    /* Línea fina dorada que se desvanece en los extremos. */
+    .mensaje h2::after {
+      content: '';
+      display: block;
+      width: 120px;
+      height: 1px;
+      margin: 12px auto 10px;
+      background: linear-gradient(90deg, transparent, var(--login-dorado), transparent);
+    }
+    .mensaje p {
+      margin: 0;
       color: var(--texto-suave);
-      font-size: 0.9rem;
+      font-size: clamp(0.85rem, 0.8rem + 0.2vw, 0.98rem);
+      line-height: 1.5;
+      text-wrap: balance;
     }
     .contacto {
       margin: 0;
