@@ -41,34 +41,32 @@ import { IconoComponent } from '../../layout/icono.component';
               (click)="temas.tema() === 'claro' && temas.cambiar()">Oscuro</button>
           </div>
         </div>
-        @if (esAdmin) {
-          <div class="fila-opcion">
-            <img class="ajuste-logo" src="icons/icon-144x144.png" alt="" width="38" height="38" />
-            <div class="ajuste-texto">
-              <strong>MotoraApp</strong>
-              <p class="item-sub">
-                @if (pwa.instalada()) {
-                  MotoraApp ya está instalada en este dispositivo.
-                } @else if (pwa.puedeInstalarDirecto()) {
-                  Lista para instalar como aplicación en tu dispositivo.
-                } @else {
-                  Instala MotoraApp en tu computadora, tablet o celular para acceso rápido y uso sin conexión.
-                }
-              </p>
-            </div>
-            @if (pwa.instalada()) {
-              <span class="etiqueta etiqueta-ok">Instalada</span>
-            } @else {
-              <button type="button" class="btn btn-sec" [disabled]="pwa.instalando()" (click)="instalarApp()">
-                {{ pwa.instalando() ? 'Instalando…' : 'Instalar' }}
-              </button>
-            }
+        <div class="fila-opcion">
+          <img class="ajuste-logo" src="icons/icon-144x144.png" alt="" width="38" height="38" />
+          <div class="ajuste-texto">
+            <strong>MotoraApp</strong>
+            <p class="item-sub">
+              @if (pwa.instalada()) {
+                MotoraApp ya está instalada en este dispositivo.
+              } @else if (pwa.puedeInstalarDirecto()) {
+                Lista para instalar como aplicación en tu dispositivo.
+              } @else {
+                Instala MotoraApp en tu computadora, tablet o celular para acceso rápido y uso sin conexión.
+              }
+            </p>
           </div>
-          @if (guiaPwa()) {
-            <div class="alerta alerta-info" style="margin-top: 8px; margin-bottom: 4px" role="status">
-              {{ guiaPwa() }}
-            </div>
+          @if (pwa.instalada()) {
+            <span class="etiqueta etiqueta-ok">Instalada</span>
+          } @else {
+            <button type="button" class="btn btn-sec" [disabled]="pwa.instalando()" (click)="instalarApp()">
+              {{ pwa.instalando() ? 'Instalando…' : 'Instalar' }}
+            </button>
           }
+        </div>
+        @if (guiaPwa()) {
+          <div class="alerta alerta-info" style="margin-top: 8px; margin-bottom: 4px" role="status">
+            {{ guiaPwa() }}
+          </div>
         }
         <div class="fila-opcion">
           <span class="ajuste-icono"><app-icono nombre="salir" /></span>

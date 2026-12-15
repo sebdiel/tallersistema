@@ -91,7 +91,7 @@ describe('Instalación PWA para el administrador', () => {
     expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Instalar');
   });
 
-  it('muestra la descarga de la PWA en Configuración solo al ADMIN', async () => {
+  it('muestra la descarga de la PWA en Configuración a todos los roles', async () => {
     let rol: Rol = 'ADMIN';
     await TestBed.configureTestingModule({
       imports: [ConfiguracionComponent],
@@ -124,9 +124,13 @@ describe('Instalación PWA para el administrador', () => {
     adminFix.detectChanges();
     expect((adminFix.nativeElement as HTMLElement).textContent).toContain('Instalar');
 
-    rol = 'MECANICO';
-    const mecFix = TestBed.createComponent(ConfiguracionComponent);
-    mecFix.detectChanges();
-    expect((mecFix.nativeElement as HTMLElement).textContent).not.toContain('Instalar');
+    for (const otro of ['MECANICO', 'SUPERADMIN'] as Rol[]) {
+      rol = otro;
+      const fix = TestBed.createComponent(ConfiguracionComponent);
+      fix.detectChanges();
+      const texto = (fix.nativeElement as HTMLElement).textContent;
+      expect(texto).withContext(otro).toContain('Instalar');
+      expect(texto).withContext(otro).not.toContain('Datos del taller');
+    }
   });
 });
