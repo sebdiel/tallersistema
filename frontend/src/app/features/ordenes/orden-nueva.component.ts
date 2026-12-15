@@ -189,25 +189,38 @@ const hoyLocal = () => aIso(new Date());
           <textarea id="obs" rows="2" formControlName="observacionesRecepcion" placeholder="Rayones, objetos dejados, nivel de combustible…"></textarea>
         </div>
 
-        <div class="campo" style="margin-top: 16px">
-          <label>Fotos de recepción (opcional, {{ fotos().length }}/5)</label>
-          <p class="item-sub">Se guardan con la orden, incluso sin conexión.</p>
-          <div class="acciones">
-            <button type="button" class="btn btn-sec" (click)="camara.click()" [disabled]="procesandoFotos() || fotos().length >= 5">Tomar foto</button>
-            <button type="button" class="btn btn-sec" (click)="galeria.click()" [disabled]="procesandoFotos() || fotos().length >= 5">Subir imágenes</button>
+        <div class="fotos" role="group" aria-labelledby="fotos-titulo">
+          <div class="fotos-cab">
+            <div>
+              <strong id="fotos-titulo">Fotos de recepción</strong> <span class="fotos-nota">(opcional)</span>
+              <p class="fotos-nota">Se guardan con la orden, incluso sin conexión.</p>
+            </div>
+            <span class="fotos-cuenta" [class.con-fotos]="fotos().length" [attr.aria-label]="fotos().length + ' de 5 fotos'">{{ fotos().length }}/5</span>
           </div>
+          @if (fotos().length < 5) {
+            <div class="fotos-botones">
+              <button type="button" class="foto-boton" (click)="camara.click()" [disabled]="procesandoFotos()">
+                <span class="foto-icono"><app-icono nombre="camara" /></span> Tomar foto
+              </button>
+              <button type="button" class="foto-boton" (click)="galeria.click()" [disabled]="procesandoFotos()">
+                <span class="foto-icono"><app-icono nombre="imagen" /></span> Subir imágenes
+              </button>
+            </div>
+          }
           <input #camara type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="agregarFotos($event)" />
           <input #galeria type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="agregarFotos($event)" />
-          @if (procesandoFotos()) { <p role="status">Preparando fotos…</p> }
+          @if (procesandoFotos()) { <p class="fotos-nota" role="status">Preparando fotos…</p> }
           @if (errorFotos()) { <p class="alerta alerta-error" role="alert">{{ errorFotos() }}</p> }
-          <div style="display:flex;flex-wrap:wrap;gap:12px">
-            @for (foto of fotos(); track $index; let i = $index) {
-              <div style="position:relative;display:inline-flex">
-                <img [src]="foto" [alt]="'Foto de recepción ' + (i + 1)" style="width:140px;height:105px;object-fit:cover;border-radius:8px" />
-                <button type="button" class="quitar-foto" [attr.aria-label]="'Quitar foto ' + (i + 1)" title="Quitar foto" (click)="quitarFoto(i)" [disabled]="procesandoFotos()"><app-icono nombre="quitar" /></button>
-              </div>
-            }
-          </div>
+          @if (fotos().length) {
+            <div class="fotos-lista">
+              @for (foto of fotos(); track $index; let i = $index) {
+                <div class="foto">
+                  <img [src]="foto" [alt]="'Foto de recepción ' + (i + 1)" />
+                  <button type="button" class="quitar-foto" [attr.aria-label]="'Quitar foto ' + (i + 1)" title="Quitar foto" (click)="quitarFoto(i)" [disabled]="procesandoFotos()"><app-icono nombre="quitar" /></button>
+                </div>
+              }
+            </div>
+          }
         </div>
 
         <div class="acciones">
@@ -321,6 +334,29 @@ const hoyLocal = () => aIso(new Date());
     }
     .buscador-desplegable .flecha svg { transition: transform 0.15s ease; }
     .buscador-desplegable .flecha.abierta svg { transform: rotate(180deg); }
+    .fotos { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .fotos-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .fotos-cab strong { margin-right: 4px; font-size: 0.95rem; }
+    .fotos-nota { margin: 2px 0 0; font-size: 0.82rem; color: var(--texto-suave); }
+    .fotos-cuenta { flex: none; padding: 3px 10px; border: 1px solid var(--borde); border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--texto-suave); }
+    .fotos-cuenta.con-fotos { border-color: #f5b301; background: #f5b301; color: #1a1a1a; }
+    .fotos-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .foto-boton { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; padding: 12px;
+      border: 1.5px dashed color-mix(in srgb, var(--texto) 32%, transparent); border-radius: 12px; background: transparent; color: var(--texto);
+      font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .foto-boton:hover:not(:disabled) { border-color: #f5b301; background: #f5b30114; }
+    .foto-boton:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+    .foto-boton:disabled { opacity: 0.5; cursor: wait; }
+    .foto-icono { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+      background: #f5b301; color: #1a1a1a; font-size: 1.25rem; }
+    .fotos-lista { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .foto { position: relative; }
+    .foto img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--borde); }
+    @media (max-width: 640px) {
+      .foto-boton { flex-direction: column; gap: 8px; padding: 14px 8px; font-size: 0.85rem; }
+      .fotos-lista { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    }
     .quitar-foto { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px;
       display: inline-flex; align-items: center; justify-content: center; padding: 0;
       border: 1px solid #ffffff80; border-radius: 50%; background: #000c; color: #fff;
